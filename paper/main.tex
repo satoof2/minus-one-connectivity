@@ -127,7 +127,7 @@
 \maketitle
 
 \begin{abstract}
-Any two nonnegative integer three-way tables with the same two-way margins can be connected by $2 \times 2 \times 2$ basic moves while every intermediate entry remains at least $-1$. Our construction applies in all finite dimensions and resolves Conjecture~14 of Yoshida and Barnhill as well as Problem~5.1 of \emph{Markov Bases: A 25 Year Update} for $I \times J \times 3$ tables. It rounds cumulative layer differences along the segment between the two tables and joins successive rounded tables by transfers between adjacent layers.
+Any two nonnegative integer three-way tables with the same two-way margins can be connected by $2 \times 2 \times 2$ basic moves while every intermediate entry remains at least $-1$. Our construction applies in all finite dimensions and resolves Conjecture~14 of Yoshida and Barnhill as well as Problem~5.1 of \emph{Markov Bases: A 25 Year Update} for $I \times J \times 3$ tables. It rounds cumulative differences along the segment between the two tables and joins successive rounded tables by transfers between adjacent layers.
 \end{abstract}
 
 \noindent\textbf{Keywords:} three-way contingency table, no-three-way interaction model, Markov basis, $2 \times 2 \times 2$ basic move, negative cell count relaxation, zero-sum matrix rounding, formal verification.
@@ -395,7 +395,7 @@ Use the nonnegative fractional path $W_t$ ($0 \le t \le 1$) as a continuous guid
 
 We now describe the three ingredients that carry out this plan.
 
-\subsection{Cumulative Layer Rounding}\label{subsec:cum-round}
+\subsection{Rounding Cumulative Differences}\label{subsec:cum-round}
 
 First let us fix standard terminology for rounding a real number $x \in \R$ to a nearby integer:
 \begin{itemize}[nosep]
@@ -452,7 +452,7 @@ Not only do the recovered integers $0, 1, 0, 1, 0$ sum to $2$ exactly, but \emph
 \end{figure}
 
 \paragraph{Cumulative differences across layers.}
-Place $K + 1$ horizontal \textbf{cuts} (or layer boundaries), numbered $\ell = 0, 1, \dots, K$, between the $K$ stacked layers: cut~$0$ lies above layer~$1$, cut~$\ell$ separates layer~$\ell$ from layer~$\ell + 1$, and cut~$K$ lies below layer~$K$ (Figure~\ref{fig:cuts-3d} illustrates the four horizontal cuts for $K = 3$). For each cut $\ell \in \{0, 1, \dots, K\}$ and each position $(i, j) \in \{1, \dots, I\} \times \{1, \dots, J\}$, define the \textbf{cumulative layer difference}
+Place $K + 1$ horizontal \textbf{cuts} (or layer boundaries), numbered $\ell = 0, 1, \dots, K$, between the $K$ stacked layers: cut~$0$ lies above layer~$1$, cut~$\ell$ separates layer~$\ell$ from layer~$\ell + 1$, and cut~$K$ lies below layer~$K$ (Figure~\ref{fig:cuts-3d} illustrates the four horizontal cuts for $K = 3$). For each cut $\ell \in \{0, 1, \dots, K\}$ and each position $(i, j) \in \{1, \dots, I\} \times \{1, \dots, J\}$, define the \textbf{cumulative difference}
 \begin{equation}\label{eq:P-idea}
   P_\ell(i, j) \;:=\; \sum_{k=1}^{\ell} \bigl(Y(i, j, k) - X(i, j, k)\bigr).
 \end{equation}
@@ -495,7 +495,7 @@ Place $K + 1$ horizontal \textbf{cuts} (or layer boundaries), numbered $\ell = 0
 \label{fig:cuts-3d}
 \end{figure}
 
-At time $t \in [0, 1]$, the ideal cumulative change above cut~$\ell$ is $\sum_{k=1}^{\ell} (W_t(i, j, k) - X(i, j, k)) = t\,P_\ell(i, j)$. Suppose that for each cut $\ell \in \{0, 1, \dots, K\}$ we unit-round the fractional $I \times J$ grid $t\,P_\ell$ to an integer $I \times J$ grid $Q_\ell$ \emph{while preserving zero row and column sums}:
+At time $t \in [0, 1]$, the cumulative difference of $W_t$ from $X$ above cut~$\ell$ is $\sum_{k=1}^{\ell} (W_t(i, j, k) - X(i, j, k)) = t\,P_\ell(i, j)$. Suppose that for each cut $\ell \in \{0, 1, \dots, K\}$ we unit-round the fractional $I \times J$ grid $t\,P_\ell$ to an integer $I \times J$ grid $Q_\ell$ \emph{while preserving zero row and column sums}:
 \[
   \floor{t\,P_\ell(i, j)} \le Q_\ell(i, j) \le \ceil{t\,P_\ell(i, j)}, \qquad
   \sum_{j=1}^{J} Q_\ell(i, j) = 0, \qquad

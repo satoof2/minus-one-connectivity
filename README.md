@@ -41,8 +41,8 @@ Every basic move leaves all two-way margins unchanged. If every intermediate tab
 
 For $`0 \le t \le 1`$, the straight-line fractional mixture $`W_t(i, j, k) = (1 - t) X(i, j, k) + t Y(i, j, k)`$ satisfies $`W_t(i, j, k) \ge 0`$ everywhere and shares all two-way margins of $`X`$, but has fractional entries. Rounding each cell $`W_t(i, j, k)`$ independently fails for two reasons: it breaks the two-way margins, and rounding errors on adjacent layers $`k`$ and $`k + 1`$ can add up (e.g. $`-0.9 + (-0.9) = -1.8`$) and drop $`Z(i, j, k) + Z(i, j, k + 1)`$ to $`-2`$. Our construction overcomes this in three steps:
 
-1. **Cumulative layer rounding:**
-   Place horizontal cuts $`\ell = 0, 1, \dots, K`$ between layers and form the cumulative layer difference at each position $`(i, j)`$:
+1. **Rounding cumulative differences:**
+   Place horizontal cuts $`\ell = 0, 1, \dots, K`$ between layers and form the cumulative difference at each position $`(i, j)`$:
    $$P_\ell(i, j) = \sum_{k=1}^{\ell} \bigl(Y(i, j, k) - X(i, j, k)\bigr) \qquad \bigl(P_0(i, j) = P_K(i, j) = 0\bigr).$$
    For every cut $`\ell`$, all row sums and column sums of $`P_\ell`$ are $`0`$. By **Planar Grid Theorem I** (Section 4 of [`paper/main.pdf`](paper/main.pdf)), we can round $`t P_\ell(i, j)`$ to an integer grid $`Q_\ell(i, j)`$ satisfying $`\lfloor t P_\ell(i, j) \rfloor \le Q_\ell(i, j) \le \lceil t P_\ell(i, j) \rceil`$ (where $`\lfloor x \rfloor`$ and $`\lceil x \rceil`$ denote floor and ceiling, so $`|Q_\ell(i, j) - t P_\ell(i, j)| < 1`$) while keeping $`\sum_{j=1}^{J} Q_\ell(i, j) = 0`$ and $`\sum_{i=1}^{I} Q_\ell(i, j) = 0`$. Reconstructing
    $$Z_Q(i, j, k) = X(i, j, k) + Q_k(i, j) - Q_{k-1}(i, j)$$

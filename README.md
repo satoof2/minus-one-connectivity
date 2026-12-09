@@ -6,7 +6,7 @@
 
 ## English
 
-This repository provides a constructive proof and a complete **Lean 4** formalization showing that **any two nonnegative integer three-way tables of arbitrary size $`I \times J \times K`$ with identical two-way sums can be connected by $`2 \times 2 \times 2`$ basic moves while keeping every intermediate cell count at least $`-1`$**. In particular, this settles **Conjecture 14 of Yoshida and Barnhill (2024; `arXiv:2205.07167`)** in the affirmative.
+This repository provides a constructive proof and a complete **Lean 4** formalization showing that **any two nonnegative integer three-way tables of arbitrary size $`I \times J \times K`$ with identical two-way margins can be connected by $`2 \times 2 \times 2`$ basic moves while keeping every intermediate cell count at least $`-1`$**. In particular, this settles **Conjecture 14 of Yoshida and Barnhill (2024; `arXiv:2205.07167`)** in the affirmative.
 
 ### Paper
 
@@ -14,7 +14,7 @@ This repository provides a constructive proof and a complete **Lean 4** formaliz
 
 ### Problem Setup and Main Result
 
-Let $`I, J, K \ge 1`$ be positive integers. A **three-way table** $`X`$ of size $`I \times J \times K`$ stores an integer $`X(i, j, k)`$ in each cell $`(i, j, k)`$ with row index $`i \in \{1, \dots, I\}`$, column index $`j \in \{1, \dots, J\}`$, and layer (sheet) index $`k \in \{1, \dots, K\}`$ (with no structural zeros imposed). Two tables $`X`$ and $`Y`$ have **identical two-way sums** (the *no-three-way interaction model*) if their row sums, column sums, and vertical (tube) sums agree everywhere:
+Let $`I, J, K \ge 1`$ be positive integers. A **three-way table** $`X`$ of size $`I \times J \times K`$ stores an integer $`X(i, j, k)`$ in each cell $`(i, j, k)`$ with row index $`i \in \{1, \dots, I\}`$, column index $`j \in \{1, \dots, J\}`$, and layer (sheet) index $`k \in \{1, \dots, K\}`$ (with no structural zeros imposed). Two tables $`X`$ and $`Y`$ have **identical two-way margins** (the *no-three-way interaction model*) if their row sums, column sums, and vertical (tube) sums agree everywhere:
 
 $$\sum_{j=1}^{J} X(i, j, k) = \sum_{j=1}^{J} Y(i, j, k), \qquad \sum_{i=1}^{I} X(i, j, k) = \sum_{i=1}^{I} Y(i, j, k), \qquad \sum_{k=1}^{K} X(i, j, k) = \sum_{k=1}^{K} Y(i, j, k)$$
 
@@ -24,27 +24,27 @@ A **$`2 \times 2 \times 2`$ basic move** picks two distinct rows $`i_1 \neq i_2`
 - on layer $`k_1`$, it adds $`+1`$ to $`(i_1, j_1, k_1)`$, $`(i_2, j_2, k_1)`$ and $`-1`$ to $`(i_1, j_2, k_1)`$, $`(i_2, j_1, k_1)`$;
 - on layer $`k_2`$, it reverses signs, adding $`-1`$ to $`(i_1, j_1, k_2)`$, $`(i_2, j_2, k_2)`$ and $`+1`$ to $`(i_1, j_2, k_2)`$, $`(i_2, j_1, k_2)`$.
 
-Every basic move leaves all three families of two-way sums unchanged. If every intermediate table is required to stay nonnegative ($`\ge 0`$), basic moves can get completely stuck even on $`3 \times 3 \times 2`$ tables, and connecting all tables requires move sets (*Markov bases*) of arbitrarily large size and degree as $`I, J, K`$ grow (De Loera & Onn 2006). Allowing intermediate cells to drop to $`-1`$ (never $`-2`$ or below) is the smallest possible integer relaxation—and suffices universally:
+Every basic move leaves all two-way margins unchanged. If every intermediate table is required to stay nonnegative ($`\ge 0`$), basic moves can get completely stuck even on $`3 \times 3 \times 2`$ tables, and connecting all tables requires move sets (*Markov bases*) of arbitrarily large size and degree as $`I, J, K`$ grow (De Loera & Onn 2006). Allowing intermediate cells to drop to $`-1`$ (never $`-2`$ or below) is the smallest possible integer relaxation—and suffices universally:
 
-> **Theorem 1 (General $`-1`$ Relaxation Connectivity).** For any positive integers $`I, J, K`$ and any two tables $`X, Y`$ of nonnegative integers ($`X(i, j, k) \ge 0`$, $`Y(i, j, k) \ge 0`$) with identical two-way sums, there exists a finite sequence of $`2 \times 2 \times 2`$ basic moves transforming $`X`$ into $`Y`$ such that every table $`Z`$ visited along the sequence satisfies $`Z(i, j, k) \ge -1`$ for all $`(i, j, k)`$.
+> **Theorem 1 (General $`-1`$ Relaxation Connectivity).** For any positive integers $`I, J, K`$ and any two tables $`X, Y`$ of nonnegative integers ($`X(i, j, k) \ge 0`$, $`Y(i, j, k) \ge 0`$) with identical two-way margins, there exists a finite sequence of $`2 \times 2 \times 2`$ basic moves transforming $`X`$ into $`Y`$ such that every table $`Z`$ visited along the sequence satisfies $`Z(i, j, k) \ge -1`$ for all $`(i, j, k)`$.
 
-> **Corollary 2 (Resolution of Yoshida–Barnhill Conjecture 14).** For all integers $`I > 3, J > 3, K > 3`$, $`2 \times 2 \times 2`$ basic moves connect all nonnegative tables in every fiber of the no-three-way interaction model within the $`-1`$-relaxed fiber $`\{Z \in \mathbb{Z}^{I \times J \times K} : Z \text{ has the prescribed two-way sums and } Z(i, j, k) \ge -1\}`$.
+> **Corollary 2 (Resolution of Yoshida–Barnhill Conjecture 14).** For all integers $`I > 3, J > 3, K > 3`$, $`2 \times 2 \times 2`$ basic moves connect all nonnegative tables in every fiber of the no-three-way interaction model within the $`-1`$-relaxed fiber $`\{Z \in \mathbb{Z}^{I \times J \times K} : Z \text{ has the prescribed two-way margins and } Z(i, j, k) \ge -1\}`$.
 
 **Prior cases and structural sharpness:**
 - Connectivity under $`-1`$ relaxation was previously proved for $`2 \times J \times K`$ (Bunea & Besag 2000; Rapallo & Yoshida 2010; Yoshida & Barnhill 2024, Theorem 13), $`3 \times 3 \times K`$ (Lee 2018), and $`3 \times 4 \times K`$ (Yoshida & Barnhill 2024, Proposition 11), leaving $`I, J, K > 3`$ open as Conjecture 14.
-- **Sharpness of $`-1`$:** Already for $`3 \times 3 \times 2`$ (equivalently $`2 \times 3 \times 3`$), there exist distinct nonnegative tables with identical two-way sums from which *every* basic move creates a $`-1`$ cell (see Section 1.3 and Section 6.1 of [`paper/main.pdf`](paper/main.pdf)).
+- **Sharpness of $`-1`$:** Already for $`3 \times 3 \times 2`$ (equivalently $`2 \times 3 \times 3`$), there exist distinct nonnegative tables with identical two-way margins from which *every* basic move creates a $`-1`$ cell (see Section 1.3 and Section 6.1 of [`paper/main.pdf`](paper/main.pdf)).
 - **Necessity of multi-step waypoints:** There exist $`5 \times 5 \times 5`$ tables ([`audit/example.json`](audit/example.json), Proposition 6.4 of [`paper/main.pdf`](paper/main.pdf)) admitting **no single common integer intermediate table** $`Z`$ (even allowing arbitrarily negative entries) within vertical transfer distance $`1`$ of both endpoints.
 
 ### Proof Sketch
 
-For $`0 \le t \le 1`$, the straight-line fractional mixture $`W_t(i, j, k) = (1 - t) X(i, j, k) + t Y(i, j, k)`$ satisfies $`W_t(i, j, k) \ge 0`$ everywhere and shares all two-way sums of $`X`$, but has fractional entries. Rounding each cell $`W_t(i, j, k)`$ independently fails for two reasons: it breaks the two-way sums, and rounding errors on adjacent layers $`k`$ and $`k + 1`$ can add up (e.g. $`-0.9 + (-0.9) = -1.8`$) and drop $`Z(i, j, k) + Z(i, j, k + 1)`$ to $`-2`$. Our construction overcomes this in three steps:
+For $`0 \le t \le 1`$, the straight-line fractional mixture $`W_t(i, j, k) = (1 - t) X(i, j, k) + t Y(i, j, k)`$ satisfies $`W_t(i, j, k) \ge 0`$ everywhere and shares all two-way margins of $`X`$, but has fractional entries. Rounding each cell $`W_t(i, j, k)`$ independently fails for two reasons: it breaks the two-way margins, and rounding errors on adjacent layers $`k`$ and $`k + 1`$ can add up (e.g. $`-0.9 + (-0.9) = -1.8`$) and drop $`Z(i, j, k) + Z(i, j, k + 1)`$ to $`-2`$. Our construction overcomes this in three steps:
 
 1. **Idea 1 — Zero-line-sum rounding of cumulative layer differences:**
    Place horizontal cuts $`\ell = 0, 1, \dots, K`$ between layers and form the cumulative layer difference at each position $`(i, j)`$:
    $$P_\ell(i, j) = \sum_{k=1}^{\ell} \bigl(Y(i, j, k) - X(i, j, k)\bigr) \qquad \bigl(P_0(i, j) = P_K(i, j) = 0\bigr).$$
    For every cut $`\ell`$, all row sums and column sums of $`P_\ell`$ are $`0`$. By **Planar Grid Theorem I** (Section 4 of [`paper/main.pdf`](paper/main.pdf)), we can round $`t P_\ell(i, j)`$ to an integer grid $`Q_\ell(i, j)`$ satisfying $`\lfloor t P_\ell(i, j) \rfloor \le Q_\ell(i, j) \le \lceil t P_\ell(i, j) \rceil`$ (where $`\lfloor x \rfloor`$ and $`\lceil x \rceil`$ denote floor and ceiling, so $`|Q_\ell(i, j) - t P_\ell(i, j)| < 1`$) while keeping $`\sum_{j=1}^{J} Q_\ell(i, j) = 0`$ and $`\sum_{i=1}^{I} Q_\ell(i, j) = 0`$. Reconstructing
    $$Z_Q(i, j, k) = X(i, j, k) + Q_k(i, j) - Q_{k-1}(i, j)$$
-   preserves all three two-way sums and causes interior cuts to cancel over any contiguous layer block $`1 \le a \le b \le K`$:
+   preserves all two-way margins and causes interior cuts to cancel over any contiguous layer block $`1 \le a \le b \le K`$:
    $$\sum_{k=a}^{b} Z_Q(i, j, k) = \underbrace{\sum_{k=a}^{b} W_t(i, j, k)}_{\ge\, 0} + \underbrace{\bigl(Q_b(i, j) - t P_b(i, j)\bigr)}_{>\, -1} - \underbrace{\bigl(Q_{a-1}(i, j) - t P_{a-1}(i, j)\bigr)}_{<\, 1} > -2.$$
    Since the left-hand side is an integer strictly greater than $`-2`$, it is at least $`-1`$. Setting $`b = a`$ and $`b = a + 1`$ guarantees **both $`Z_Q(i, j, k) \ge -1`$ and $`Z_Q(i, j, k) + Z_Q(i, j, k + 1) \ge -1`$ simultaneously**.
 
@@ -85,7 +85,7 @@ Both theorems depend solely on `[propext, Classical.choice, Quot.sound]`.
 
 | Module | Role |
 |---|---|
-| [`lean/MinusOne.lean`](lean/MinusOne.lean) | `Table`, $`2 \times 2 \times 2`$ `Move`, `-1` lower bound `Safe`, `replay` / `Valid`, two-way sum conservation (`margins`) |
+| [`lean/MinusOne.lean`](lean/MinusOne.lean) | `Table`, $`2 \times 2 \times 2`$ `Move`, `-1` lower bound `Safe`, `replay` / `Valid`, two-way margin preservation (`margins`) |
 | [`lean/PrefixModel.lean`](lean/PrefixModel.lean) | `Nonnegative`, `SameMargins`, cumulative differences `cumulative`, table reconstruction `restore`, `InBox` |
 | [`lean/MatrixRounding.lean`](lean/MatrixRounding.lean) | Constructive zero-line-sum matrix rounding (`roundMatrix`, Planar Grid Theorem I) |
 | [`lean/TimeGrid.lean`](lean/TimeGrid.lean) | Common-denominator integer time grid and midpoint inclusion (`TimeGrid.midpoint`) |
@@ -122,7 +122,7 @@ See [`audit/README.md`](audit/README.md) for certificate format and test coverag
 
 ## 日本語
 
-本リポジトリは、**3方向の合計（行の合計・列の合計・縦方向の串刺しの合計）がすべて等しい任意の大きさ $`I \times J \times K`$ の非負整数3次元数表（三元分割表）の対が、途中のすべてのマスの値を $`-1`$ 以上に保ったまま $`2 \times 2 \times 2`$ 基本移動だけで必ず移し替えられること**の構成的証明と、**Lean 4** による完全な形式検証を収録しています。特にこの結果から、**Yoshida–Barnhill (2024; `arXiv:2205.07167`) の予想14（Conjecture 14）** が肯定的に解決されます。
+本リポジトリは、**周辺和が等しい任意の大きさ $`I \times J \times K`$ の非負整数3次元数表（三元分割表）の対が、途中のすべてのマスの値を $`-1`$ 以上に保ったまま $`2 \times 2 \times 2`$ 基本移動だけで必ず移し替えられること**の構成的証明と、**Lean 4** による完全な形式検証を収録しています。特にこの結果から、**Yoshida–Barnhill (2024; `arXiv:2205.07167`) の予想14（Conjecture 14）** が肯定的に解決されます。
 
 ### 論文
 
@@ -130,7 +130,7 @@ See [`audit/README.md`](audit/README.md) for certificate format and test coverag
 
 ### 問題のルールと主結果
 
-$`I, J, K \ge 1`$ を正の整数とします。縦 $`I`$ 行・横 $`J`$ 列のマス目（**シート**／層）を上から下へ $`K`$ 枚重ねた **3次元数表（三元分割表）** $`X`$ において、上から $`k`$ 枚目（$`1 \le k \le K`$）のシートの $`i`$ 行目（$`1 \le i \le I`$）・$`j`$ 列目（$`1 \le j \le J`$）のマスの整数を $`X(i, j, k)`$ と書きます（特定のマスを途中も $`0`$ に固定する「構造的ゼロ」はないものとします）。2つの数表 $`X`$ と $`Y`$ の**3種類の合計（二次周辺和）がすべて等しい**とは、すべての $`i, j, k`$ について
+$`I, J, K \ge 1`$ を正の整数とします。縦 $`I`$ 行・横 $`J`$ 列のマス目（**シート**／層）を上から下へ $`K`$ 枚重ねた **3次元数表（三元分割表）** $`X`$ において、上から $`k`$ 枚目（$`1 \le k \le K`$）のシートの $`i`$ 行目（$`1 \le i \le I`$）・$`j`$ 列目（$`1 \le j \le J`$）のマスの整数を $`X(i, j, k)`$ と書きます（特定のマスを途中も $`0`$ に固定する「構造的ゼロ」はないものとします）。2つの数表 $`X`$ と $`Y`$ の**周辺和が等しい**とは、すべての $`i, j, k`$ について
 
 $$\sum_{j=1}^{J} X(i, j, k) = \sum_{j=1}^{J} Y(i, j, k) \text{（行の合計）}, \quad \sum_{i=1}^{I} X(i, j, k) = \sum_{i=1}^{I} Y(i, j, k) \text{（列の合計）}, \quad \sum_{k=1}^{K} X(i, j, k) = \sum_{k=1}^{K} Y(i, j, k) \text{（串刺しの合計）}$$
 
@@ -142,9 +142,9 @@ $$\sum_{j=1}^{J} X(i, j, k) = \sum_{j=1}^{J} Y(i, j, k) \text{（行の合計）
 
 もし「途中の表でもすべてのマスを $`0`$ 以上に保つ」というルールにすると、$`3 \times 3 \times 2`$ の小さな表ですら基本移動を1回も行えずに詰む対が存在し、一般の表を結ぶのに必要な移動パターン（マルコフ基底）は表が大きくなるにつれて際限なく複雑になります（De Loera & Onn 2006）。ところが、**途中の表でマスの値が $`-1`$ になることまで許す**（$`-2`$ 以下は一切許さない）という最小限の緩和を行うだけで、どんな大きさの表でも基本移動だけで必ず行き来できるようになります：
 
-> **定理1（一般の $`-1`$ 緩和連結性）.** 任意の正の整数 $`I, J, K`$ と、すべてのマスが $`0`$ 以上の整数（$`X(i, j, k) \ge 0`$, $`Y(i, j, k) \ge 0`$）であって3種類の合計がすべて等しい任意の2つの表 $`X, Y`$ に対し、$`X`$ から $`Y`$ へ移る有限個の $`2 \times 2 \times 2`$ 基本移動の列であって、途中に現れるすべての表 $`Z`$ のすべてのマス $`(i, j, k)`$ で $`Z(i, j, k) \ge -1`$ を満たすものが存在する。
+> **定理1（一般の $`-1`$ 緩和連結性）.** 任意の正の整数 $`I, J, K`$ と、すべてのマスが $`0`$ 以上の整数（$`X(i, j, k) \ge 0`$, $`Y(i, j, k) \ge 0`$）であって周辺和が等しい任意の2つの表 $`X, Y`$ に対し、$`X`$ から $`Y`$ へ移る有限個の $`2 \times 2 \times 2`$ 基本移動の列であって、途中に現れるすべての表 $`Z`$ のすべてのマス $`(i, j, k)`$ で $`Z(i, j, k) \ge -1`$ を満たすものが存在する。
 
-> **系2（Yoshida–Barnhill 予想14の解決）.** $`I > 3, J > 3, K > 3`$ を満たす任意の三元分割表において、三元交互作用なしモデルの同じ二次周辺和を持つすべての非負整数表は、全セル $`Z(i, j, k) \ge -1`$ の緩和状態空間内で $`2 \times 2 \times 2`$ 基本移動により連結である。
+> **系2（Yoshida–Barnhill 予想14の解決）.** $`I > 3, J > 3, K > 3`$ を満たす任意の三元分割表において、三元交互作用なしモデルの同じ周辺和を持つすべての非負整数表は、全セル $`Z(i, j, k) \ge -1`$ の緩和状態空間内で $`2 \times 2 \times 2`$ 基本移動により連結である。
 
 **背景と最適性：**
 - $`-1`$ 緩和での基本移動連結性は、これまで $`2 \times J \times K`$（Bunea & Besag 2000; Rapallo & Yoshida 2010; Yoshida & Barnhill 2024, Theorem 13）、$`3 \times 3 \times K`$（Lee 2018）、$`3 \times 4 \times K`$（Yoshida & Barnhill 2024, Proposition 11）で証明されており、全軸4以上の一般ケースが予想14として未解決でした。
@@ -153,14 +153,14 @@ $$\sum_{j=1}^{J} X(i, j, k) = \sum_{j=1}^{J} Y(i, j, k) \text{（行の合計）
 
 ### 証明のスケッチ
 
-$`0 \le t \le 1`$ に対し、$`X`$ と $`Y`$ を $`(1-t):t`$ で混ぜた分数の表 $`W_t(i, j, k) = (1 - t) X(i, j, k) + t Y(i, j, k)`$ は、つねに全マス $`0`$ 以上で3種類の合計も $`X`$ と一致します。この分数の道をガイドラインにして近くに整数の表（中継点）を並べてつなぎたいのですが、$`W_t(i, j, k)`$ を1マスずつ別々に整数へ丸めると、(1) 3種類の合計が崩れ、(2) 隣り合うシート $`k`$ と $`k+1`$ を足したときに丸め誤差が積み重なって（例：$`-0.9 + (-0.9) = -1.8`$）2枚の和が $`-2`$ に落ちてしまいます。証明は次の3つのアイディアでこの壁を突破します：
+$`0 \le t \le 1`$ に対し、$`X`$ と $`Y`$ を $`(1-t):t`$ で混ぜた分数の表 $`W_t(i, j, k) = (1 - t) X(i, j, k) + t Y(i, j, k)`$ は、つねに全マス $`0`$ 以上で周辺和も $`X`$ と一致します。この分数の道をガイドラインにして近くに整数の表（中継点）を並べてつなぎたいのですが、$`W_t(i, j, k)`$ を1マスずつ別々に整数へ丸めると、(1) 周辺和が崩れ、(2) 隣り合うシート $`k`$ と $`k+1`$ を足したときに丸め誤差が積み重なって（例：$`-0.9 + (-0.9) = -1.8`$）2枚の和が $`-2`$ に落ちてしまいます。証明は次の3つのアイディアでこの壁を突破します：
 
 1. **アイディア1 — 各マスではなく「上からの累積の増減」を合計 $`0`$ のまま丸める：**
    重ねたシートの間の各切れ目 $`\ell \in \{0, 1, \dots, K\}`$ と各平面位置 $`(i, j)`$ ごとに、シート $`1`$ からシート $`\ell`$ までの累積の増減
    $$P_\ell(i, j) = \sum_{k=1}^{\ell} \bigl(Y(i, j, k) - X(i, j, k)\bigr) \qquad \bigl(P_0(i, j) = P_K(i, j) = 0\bigr)$$
    を作ります。どの切れ目 $`\ell`$ でも $`P_\ell`$ の各行の和・各列の和は $`0`$ です。そこで**平面マス目の定理I**を使い、$`t P_\ell(i, j)`$ を切り捨て $`\lfloor t P_\ell(i, j) \rfloor`$ 以上・切り上げ $`\lceil t P_\ell(i, j) \rceil`$ 以下（誤差の絶対値 $`1`$ 未満）に収めつつ、行の和も列の和も $`0`$ のままにした整数マス目 $`Q_\ell(i, j)`$ を選び、隣どうしの切れ目の引き算
    $$Z_Q(i, j, k) = X(i, j, k) + Q_k(i, j) - Q_{k-1}(i, j)$$
-   で整数の表 $`Z_Q`$ を作ります。すると3種類の合計がすべて $`X`$ と一致するだけでなく、任意の連続するシート $`a \le k \le b`$ を足したときに途中の切れ目がすべて打ち消し合い、
+   で整数の表 $`Z_Q`$ を作ります。すると周辺和が $`X`$ と一致するだけでなく、任意の連続するシート $`a \le k \le b`$ を足したときに途中の切れ目がすべて打ち消し合い、
    $$\sum_{k=a}^{b} Z_Q(i, j, k) = \underbrace{\sum_{k=a}^{b} W_t(i, j, k)}_{0\text{ 以上}} + \underbrace{\bigl(Q_b(i, j) - t P_b(i, j)\bigr)}_{-1\text{ より大}} - \underbrace{\bigl(Q_{a-1}(i, j) - t P_{a-1}(i, j)\bigr)}_{1\text{ より小}} > -2$$
    となります。左辺は整数なので必ず $`-1`$ 以上となり、**1枚ずつの $`Z_Q(i, j, k) \ge -1`$（$`b = a`$）と、隣り合う2枚の和 $`Z_Q(i, j, k) + Z_Q(i, j, k + 1) \ge -1`$（$`b = a + 1`$）が同時に手に入ります**。
 
@@ -215,7 +215,7 @@ python3 -B check_lean.py example.json
 3. **Persi Diaconis and Bernd Sturmfels (1998).** *Algebraic Algorithms for Sampling from Conditional Distributions.* The Annals of Statistics, **26**(1), 363–397. DOI: [`10.1214/aos/1030563990`](https://doi.org/10.1214/aos/1030563990).
    - Introduces Markov bases and fiber graphs for log-linear contingency table models. / マルコフ基底とファイバーグラフの原典。
 4. **Jesús A. De Loera and Shmuel Onn (2006).** *Markov bases of three-way tables are arbitrarily complicated.* Journal of Symbolic Computation, **41**(2), 173–181. DOI: [`10.1016/j.jsc.2005.04.010`](https://doi.org/10.1016/j.jsc.2005.04.010).
-   - Proves that nonnegative Markov bases for three-way tables with fixed two-way sums require moves of arbitrarily large degree, motivating $`-1`$ relaxation with $`2 \times 2 \times 2`$ moves. / 非負途中表のみでは三元表のマルコフ基底が任意に複雑化することの証明。
+   - Proves that nonnegative Markov bases for three-way tables with fixed two-way margins require moves of arbitrarily large degree, motivating $`-1`$ relaxation with $`2 \times 2 \times 2`$ moves. / 非負途中表のみでは三元表のマルコフ基底が任意に複雑化することの証明。
 5. **Florentina Bunea and Julian Besag (2000).** *MCMC in $`I \times J \times K`$ contingency tables.* In *Monte Carlo Methods* (N. Madras, ed.), Fields Institute Communications, Vol. **26**, pp. 25–36, American Mathematical Society.
    - Early investigation of MCMC with basic $`2 \times 2 \times 2`$ moves allowing $`-1`$ entries and connectivity for $`2 \times J \times K`$ tables. / 基本移動に $`-1`$ セルを許す MCMC と二層表の連結性の先駆的研究。
 6. **Yuguo Chen, Ian H. Dinwoodie, Adrian Dobra, and Mark Huber (2005).** *Lattice points, contingency tables, and sampling.* In *Integer Points in Polyhedra — Geometry, Number Theory, Algebra, Optimization*, Contemporary Mathematics, Vol. **374**, pp. 65–78, American Mathematical Society.

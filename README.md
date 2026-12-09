@@ -6,12 +6,11 @@
 
 ## English
 
-This repository provides a top-down constructive proof and a complete **Lean 4** formalization showing that **any two nonnegative integer three-way tables of arbitrary size $`I \times J \times K`$ with identical two-way sums can be connected by $`2 \times 2 \times 2`$ basic moves while keeping every intermediate cell count at least $`-1`$**. In particular, this settles **Conjecture 14 of Yoshida and Barnhill (2024; `arXiv:2205.07167`)** in the affirmative.
+This repository provides a constructive proof and a complete **Lean 4** formalization showing that **any two nonnegative integer three-way tables of arbitrary size $`I \times J \times K`$ with identical two-way sums can be connected by $`2 \times 2 \times 2`$ basic moves while keeping every intermediate cell count at least $`-1`$**. In particular, this settles **Conjecture 14 of Yoshida and Barnhill (2024; `arXiv:2205.07167`)** in the affirmative.
 
-### Manuscripts in `paper/`
+### Paper
 
-- **[`paper/main.pdf`](paper/main.pdf)** ([`paper/main.tex`](paper/main.tex)) — English paper with diagrams, worked examples, two self-contained 2D grid modules (Sections 4 and 5, readable independently), a $`5 \times 5 \times 5`$ parity obstruction, and Lean 4 formalization details.
-- **[`paper/elementary-draft.pdf`](paper/elementary-draft.pdf)** ([`paper/elementary-draft.tex`](paper/elementary-draft.tex)) — Self-contained Japanese exposition written at a middle- and high-school mathematics level, defining every term and symbol from scratch with explicit cell indices and step-by-step illustrations.
+- **[`paper/main.pdf`](paper/main.pdf)** ([`paper/main.tex`](paper/main.tex)) — English paper with diagrams, worked examples, a $`5 \times 5 \times 5`$ parity obstruction, and Lean 4 formalization details.
 
 ### Problem Setup and Main Result
 
@@ -36,7 +35,7 @@ Every basic move leaves all three families of two-way sums unchanged. If every i
 - **Sharpness of $`-1`$:** Already for $`3 \times 3 \times 2`$ (equivalently $`2 \times 3 \times 3`$), there exist distinct nonnegative tables with identical two-way sums from which *every* basic move creates a $`-1`$ cell (see Section 1.3 and Section 6.1 of [`paper/main.pdf`](paper/main.pdf)).
 - **Necessity of multi-step waypoints:** There exist $`5 \times 5 \times 5`$ tables ([`audit/example.json`](audit/example.json), Proposition 6.4 of [`paper/main.pdf`](paper/main.pdf)) admitting **no single common integer intermediate table** $`Z`$ (even allowing arbitrarily negative entries) within vertical transfer distance $`1`$ of both endpoints.
 
-### Top-Down Proof Blueprint (3 Core Ideas + 2 Standalone 2D Theorems)
+### Proof Sketch
 
 For $`0 \le t \le 1`$, the straight-line fractional mixture $`W_t(i, j, k) = (1 - t) X(i, j, k) + t Y(i, j, k)`$ satisfies $`W_t(i, j, k) \ge 0`$ everywhere and shares all two-way sums of $`X`$, but has fractional entries. Rounding each cell $`W_t(i, j, k)`$ independently fails for two reasons: it breaks the two-way sums, and rounding errors on adjacent layers $`k`$ and $`k + 1`$ can add up (e.g. $`-0.9 + (-0.9) = -1.8`$) and drop $`Z(i, j, k) + Z(i, j, k + 1)`$ to $`-2`$. Our construction overcomes this in three steps:
 
@@ -112,8 +111,7 @@ See [`audit/README.md`](audit/README.md) for certificate format and test coverag
 
 ### Repository Structure
 
-- [`paper/main.pdf`](paper/main.pdf) · [`paper/main.tex`](paper/main.tex) · [`paper/references.bib`](paper/references.bib) — English paper (top-down exposition with diagrams and standalone 2D modules)
-- [`paper/elementary-draft.pdf`](paper/elementary-draft.pdf) · [`paper/elementary-draft.tex`](paper/elementary-draft.tex) — Japanese elementary exposition (middle/high-school level, zero undefined terms, standalone 2D modules)
+- [`paper/main.pdf`](paper/main.pdf) · [`paper/main.tex`](paper/main.tex) · [`paper/references.bib`](paper/references.bib) — English paper and bibliography
 - [`docs/proof.md`](docs/proof.md) — Concise mathematical proof summary (English & Japanese)
 - [`docs/specification-audit.md`](docs/specification-audit.md) — Line-by-line specification audit against Yoshida–Barnhill Conjecture 14
 - [`lean/`](lean/) — Lean 4.19.0 formal proof and executable path generator
@@ -126,11 +124,9 @@ See [`audit/README.md`](audit/README.md) for certificate format and test coverag
 
 本リポジトリは、**3方向の合計（行の合計・列の合計・縦方向の串刺しの合計）がすべて等しい任意の大きさ $`I \times J \times K`$ の非負整数3次元数表（三元分割表）の対が、途中のすべてのマスの値を $`-1`$ 以上に保ったまま $`2 \times 2 \times 2`$ 基本移動だけで必ず移し替えられること**の構成的証明と、**Lean 4** による完全な形式検証を収録しています。特にこの結果から、**Yoshida–Barnhill (2024; `arXiv:2205.07167`) の予想14（Conjecture 14）** が肯定的に解決されます。
 
-### 論文・解説草稿（`paper/`）
+### 論文
 
-どちらも**トップダウン（全体像とアイディア $\to$ 全体の組み立て証明 $\to$ 独立して読める2つの平面パズル）**の構成で書かれており、未定義の用語や添え字の省略を排して図と具体例で追えるようにしています：
-- **[`paper/elementary-draft.pdf`](paper/elementary-draft.pdf)**（[`paper/elementary-draft.tex`](paper/elementary-draft.tex)）— **中学・高校生向け日本語解説草稿（全32ページ・図13点）**。予備知識を整数・分数・文字式・不等式のみとし、直感的説明の節も含めて登場するすべての言葉・記号をその場で定義し、難しい2つの平面定理（第4節・第5節）はそれぞれ単独で開いても読める構成にした完全証明です。
-- **[`paper/main.pdf`](paper/main.pdf)**（[`paper/main.tex`](paper/main.tex)）— **英語論文版**。上記と同じトップダウン構成・明示的な添え字・図解・独立した2つの平面定理モジュール（Sections 4–5）に加え、多段階中継点の必要性を示す $`5 \times 5 \times 5`$ の奇閉路障害定理や多項式手数評価、Lean 4 形式検証の詳細を収録しています。
+- **[`paper/main.pdf`](paper/main.pdf)**（[`paper/main.tex`](paper/main.tex)）— **英語論文版**。多段階中継点の必要性を示す $`5 \times 5 \times 5`$ の奇閉路障害定理や多項式手数評価、Lean 4 形式検証の詳細を収録しています。
 
 ### 問題のルールと主結果
 
@@ -152,17 +148,17 @@ $$\sum_{j=1}^{J} X(i, j, k) = \sum_{j=1}^{J} Y(i, j, k) \text{（行の合計）
 
 **背景と最適性：**
 - $`-1`$ 緩和での基本移動連結性は、これまで $`2 \times J \times K`$（Bunea & Besag 2000; Rapallo & Yoshida 2010; Yoshida & Barnhill 2024, Theorem 13）、$`3 \times 3 \times K`$（Lee 2018）、$`3 \times 4 \times K`$（Yoshida & Barnhill 2024, Proposition 11）で証明されており、全軸4以上の一般ケースが予想14として未解決でした。
-- **下限 $`-1`$ の最適性：** $`3 \times 3 \times 2`$（軸を入れかえれば $`2 \times 3 \times 3`$）の時点で、どの基本移動を1回行っても必ず $`-1`$ が生じる非負表の対が存在します（[`paper/elementary-draft.pdf`](paper/elementary-draft.pdf) 例1.3・第6.1節）。
+- **下限 $`-1`$ の最適性：** $`3 \times 3 \times 2`$（軸を入れかえれば $`2 \times 3 \times 3`$）の時点で、どの基本移動を1回行っても必ず $`-1`$ が生じる非負表の対が存在します。
 - **多段階中継点の必要性：** [`audit/example.json`](audit/example.json)（[`paper/main.pdf`](paper/main.pdf) Proposition 6.4）の $`5 \times 5 \times 5`$ 例では、両端からの位置ごとの移動距離を $`1`$ 以下に抑える**単一の共通中継表 $`Z`$ は（たとえどんな負の整数を許しても）存在せず**、時刻を複数に区切って中継点を並べる仕組みが本質的に必要です。
 
-### トップダウンで見る証明の3つのアイディア
+### 証明のスケッチ
 
 $`0 \le t \le 1`$ に対し、$`X`$ と $`Y`$ を $`(1-t):t`$ で混ぜた分数の表 $`W_t(i, j, k) = (1 - t) X(i, j, k) + t Y(i, j, k)`$ は、つねに全マス $`0`$ 以上で3種類の合計も $`X`$ と一致します。この分数の道をガイドラインにして近くに整数の表（中継点）を並べてつなぎたいのですが、$`W_t(i, j, k)`$ を1マスずつ別々に整数へ丸めると、(1) 3種類の合計が崩れ、(2) 隣り合うシート $`k`$ と $`k+1`$ を足したときに丸め誤差が積み重なって（例：$`-0.9 + (-0.9) = -1.8`$）2枚の和が $`-2`$ に落ちてしまいます。証明は次の3つのアイディアでこの壁を突破します：
 
 1. **アイディア1 — 各マスではなく「上からの累積の増減」を合計 $`0`$ のまま丸める：**
    重ねたシートの間の各切れ目 $`\ell \in \{0, 1, \dots, K\}`$ と各平面位置 $`(i, j)`$ ごとに、シート $`1`$ からシート $`\ell`$ までの累積の増減
    $$P_\ell(i, j) = \sum_{k=1}^{\ell} \bigl(Y(i, j, k) - X(i, j, k)\bigr) \qquad \bigl(P_0(i, j) = P_K(i, j) = 0\bigr)$$
-   を作ります。どの切れ目 $`\ell`$ でも $`P_\ell`$ の各行の和・各列の和は $`0`$ です。そこで**平面マス目の定理I**（[`paper/elementary-draft.pdf`](paper/elementary-draft.pdf) 第4節で独立に証明）を使い、$`t P_\ell(i, j)`$ を切り捨て $`\lfloor t P_\ell(i, j) \rfloor`$ 以上・切り上げ $`\lceil t P_\ell(i, j) \rceil`$ 以下（誤差の絶対値 $`1`$ 未満）に収めつつ、行の和も列の和も $`0`$ のままにした整数マス目 $`Q_\ell(i, j)`$ を選び、隣どうしの切れ目の引き算
+   を作ります。どの切れ目 $`\ell`$ でも $`P_\ell`$ の各行の和・各列の和は $`0`$ です。そこで**平面マス目の定理I**を使い、$`t P_\ell(i, j)`$ を切り捨て $`\lfloor t P_\ell(i, j) \rfloor`$ 以上・切り上げ $`\lceil t P_\ell(i, j) \rceil`$ 以下（誤差の絶対値 $`1`$ 未満）に収めつつ、行の和も列の和も $`0`$ のままにした整数マス目 $`Q_\ell(i, j)`$ を選び、隣どうしの切れ目の引き算
    $$Z_Q(i, j, k) = X(i, j, k) + Q_k(i, j) - Q_{k-1}(i, j)$$
    で整数の表 $`Z_Q`$ を作ります。すると3種類の合計がすべて $`X`$ と一致するだけでなく、任意の連続するシート $`a \le k \le b`$ を足したときに途中の切れ目がすべて打ち消し合い、
    $$\sum_{k=a}^{b} Z_Q(i, j, k) = \underbrace{\sum_{k=a}^{b} W_t(i, j, k)}_{0\text{ 以上}} + \underbrace{\bigl(Q_b(i, j) - t P_b(i, j)\bigr)}_{-1\text{ より大}} - \underbrace{\bigl(Q_{a-1}(i, j) - t P_{a-1}(i, j)\bigr)}_{1\text{ より小}} > -2$$
@@ -172,7 +168,7 @@ $`0 \le t \le 1`$ に対し、$`X`$ と $`Y`$ を $`(1-t):t`$ で混ぜた分数
    どこかの $`t P_\ell(i, j)`$ が整数になる有理数の時刻をすべて集めて $`0 = t_0 < t_1 < \dots < t_M = 1`$ と並べます。隣り合う区切りの開区間 $`(t_s, t_{s+1})`$ ではどの値も整数を横切らないため、左端 $`t_s`$ の丸め $`Q^{(s)}`$ も右端 $`t_{s+1}`$ の丸め $`Q^{(s+1)}`$ も、真ん中の時刻 $`t^* = \frac{1}{2}(t_s + t_{s+1})`$ の切り捨て・切り上げ区間（幅 $`1`$ 以下）に共通して収まります。これにより、内部の切れ目 $`\ell = 1, \dots, K - 1`$ を1つずつ順番に $`Q^{(s)}_\ell`$ から $`Q^{(s+1)}_\ell`$ へ取りかえても途中の中継点はすべて時刻 $`t^*`$ の性質（全マス $`\ge -1`$ かつ隣接2枚の和も $`\ge -1`$）を保ち、しかも1回の取りかえで変化するのはシート $`\ell`$ とシート $`\ell + 1`$ の2枚だけ・差 $`\Delta(i, j) = Q^{(s+1)}_\ell(i, j) - Q^{(s)}_\ell(i, j)`$ も $`\{-1, 0, +1\}`$ だけになります。
 
 3. **アイディア3 — 2枚の差を重ならない「交互の輪」に分け、$`A(i_*, j_*) + B(i_*, j_*) \ge -1`$ を使って寄り道マスで切る：**
-   隣り合う2枚のシート $`A(i, j), B(i, j)`$ の間で $`\Delta(i, j) \in \{-1, 0, +1\}`$ を移す問題は、**平面マス目の定理II**（[`paper/elementary-draft.pdf`](paper/elementary-draft.pdf) 第5節で独立に証明）で解きます。まず行・列の和が $`0`$ であることから $`\Delta`$ を互いに重ならない「$`+1, -1`$ が縦横交互に並ぶ輪」に分解します。4マスの輪はそのまま基本移動1回です。6マス以上の長い輪は、輪に含まれない1つの**寄り道マス** $`(i_*, j_*)`$ を借りて2つの短い輪 $`C_1, C_2`$ に切り分けます。片方だけを実行した直後、寄り道マスでは $`A(i_*, j_*)`$ か $`B(i_*, j_*)`$ の一方が一時的に $`1`$ 減りますが、アイディア1で用意した $`A(i_*, j_*) + B(i_*, j_*) \ge -1`$ により、2つの整数 $`A(i_*, j_*), B(i_*, j_*)`$ が両方同時に $`-1`$ であることは絶対にありません。したがって必ず $`0`$ 以上である側から先に $`1`$ を引く順序を選べ、1手ごとのすべての基本移動で全マス $`\ge -1`$ が保たれます。
+   隣り合う2枚のシート $`A(i, j), B(i, j)`$ の間で $`\Delta(i, j) \in \{-1, 0, +1\}`$ を移す問題は、**平面マス目の定理II**で解きます。まず行・列の和が $`0`$ であることから $`\Delta`$ を互いに重ならない「$`+1, -1`$ が縦横交互に並ぶ輪」に分解します。4マスの輪はそのまま基本移動1回です。6マス以上の長い輪は、輪に含まれない1つの**寄り道マス** $`(i_*, j_*)`$ を借りて2つの短い輪 $`C_1, C_2`$ に切り分けます。片方だけを実行した直後、寄り道マスでは $`A(i_*, j_*)`$ か $`B(i_*, j_*)`$ の一方が一時的に $`1`$ 減りますが、アイディア1で用意した $`A(i_*, j_*) + B(i_*, j_*) \ge -1`$ により、2つの整数 $`A(i_*, j_*), B(i_*, j_*)`$ が両方同時に $`-1`$ であることは絶対にありません。したがって必ず $`0`$ 以上である側から先に $`1`$ を引く順序を選べ、1手ごとのすべての基本移動で全マス $`\ge -1`$ が保たれます。
 
 ### Lean 4 による形式検証
 
@@ -201,8 +197,7 @@ python3 -B check_lean.py example.json
 
 ### ディレクトリ構成
 
-- [`paper/elementary-draft.pdf`](paper/elementary-draft.pdf) · [`paper/elementary-draft.tex`](paper/elementary-draft.tex) — 日本語解説草稿（中学・高校生向けトップダウン完全証明・独立した第4節/第5節つき）
-- [`paper/main.pdf`](paper/main.pdf) · [`paper/main.tex`](paper/main.tex) · [`paper/references.bib`](paper/references.bib) — 英語論文版（トップダウン構成・図解・独立2Dモジュール・$`5 \times 5 \times 5`$ 障害定理・Lean 4 解説）
+- [`paper/main.pdf`](paper/main.pdf) · [`paper/main.tex`](paper/main.tex) · [`paper/references.bib`](paper/references.bib) — 英語論文と参考文献
 - [`docs/proof.md`](docs/proof.md) — 数学的証明の要約ノート（日英併記）
 - [`docs/specification-audit.md`](docs/specification-audit.md) — Yoshida–Barnhill 予想14と Lean 仕様定義の項目別照合記録（日英併記）
 - [`lean/`](lean/) — Lean 4.19.0 による形式証明および実行可能な経路生成器

@@ -6,7 +6,7 @@
 
 ## English
 
-This repository provides a constructive proof and a complete **Lean 4** formalization showing that **any two nonnegative integer three-way tables of arbitrary size $`I \times J \times K`$ with identical two-way margins can be connected by $`2 \times 2 \times 2`$ basic moves while keeping every intermediate cell count at least $`-1`$**. In particular, this settles **Conjecture 14 of Yoshida and Barnhill (2024; `arXiv:2205.07167`)** in the affirmative.
+This repository provides a constructive proof and a complete **Lean 4** formalization showing that **any two nonnegative integer three-way tables of arbitrary size $`I \times J \times K`$ with identical two-way margins can be connected by $`2 \times 2 \times 2`$ basic moves while keeping every intermediate cell count at least $`-1`$**. In particular, this settles **Conjecture 14 of Yoshida and Barnhill (2024; `arXiv:2205.07167`)** in the affirmative. The case $`I \times J \times 3`$ also resolves [Problem 5.1 of *Markov Bases: A 25 Year Update*](https://arxiv.org/html/2306.06270v3#S5).
 
 For general log-linear models, a move set that generates the integer kernel can require arbitrarily large negative relaxation to connect the nonnegative tables in a fiber. For the no-three-way interaction model without structural zeros, the bound $`-1`$ suffices for every table size using only $`2 \times 2 \times 2`$ basic moves. [*Markov Bases: A 25 Year Update*, Theorem 4.3](https://www.tandfonline.com/doi/pdf/10.1080/01621459.2024.2310181?needAccess=true#page=16)
 
@@ -124,7 +124,7 @@ See [`audit/README.md`](audit/README.md) for certificate format and test coverag
 
 ## 日本語
 
-本リポジトリは、**周辺和が等しい任意の大きさ $`I \times J \times K`$ の非負整数3次元数表（三元分割表）の対が、途中のすべてのマスの値を $`-1`$ 以上に保ったまま $`2 \times 2 \times 2`$ 基本移動だけで必ず移し替えられること**の構成的証明と、**Lean 4** による完全な形式検証を収録しています。特にこの結果から、**Yoshida–Barnhill (2024; `arXiv:2205.07167`) の予想14（Conjecture 14）** が肯定的に解決されます。
+本リポジトリは、**周辺和が等しい任意の大きさ $`I \times J \times K`$ の非負整数3次元数表（三元分割表）の対が、途中のすべてのマスの値を $`-1`$ 以上に保ったまま $`2 \times 2 \times 2`$ 基本移動だけで必ず移し替えられること**の構成的証明と、**Lean 4** による完全な形式検証を収録しています。特にこの結果から、**Yoshida–Barnhill (2024; `arXiv:2205.07167`) の予想14（Conjecture 14）** が肯定的に解決されます。また、$`I \times J \times 3`$ の場合は[『Markov Bases: A 25 Year Update』の Problem 5.1](https://arxiv.org/html/2306.06270v3#S5) に答えます。
 
 一般の対数線形モデルでは、整数核を生成する移動集合を使っても、周辺和などの統計量を固定した非負整数表をつなぐために必要な負方向の緩和量には一様な上限がありません。一方、構造的ゼロのない三元交互作用なしモデルでは、表の大きさによらず、各セルを $`-1`$ まで許せば $`2 \times 2 \times 2`$ 基本移動だけで十分です。[『Markov Bases: A 25 Year Update』定理4.3](https://www.tandfonline.com/doi/pdf/10.1080/01621459.2024.2310181?needAccess=true#page=16)
 

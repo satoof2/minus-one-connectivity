@@ -1,1133 +1,1379 @@
-% 草稿：中学生にも読めることを目標にした −1 緩和連結性の完全な証明
+% 中学・高校生向け：立体の数表の -1 緩和連結性のトップダウン完全証明（草稿）
 % ビルド: tectonic elementary-draft.tex
 \documentclass[11pt,a4paper]{article}
 \usepackage{xeCJK}
 \setCJKmainfont[BoldFont=Hiragino Sans W6]{Hiragino Mincho ProN}
 \setCJKsansfont[BoldFont=Hiragino Sans W6]{Hiragino Sans W3}
 \xeCJKsetup{CJKecglue={}}
-\usepackage[margin=24mm]{geometry}
+\usepackage[margin=23mm]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,calc,positioning,decorations.pathreplacing}
 \usepackage[most]{tcolorbox}
 \usepackage{enumitem}
+\usepackage{placeins}
 \usepackage{hyperref}
-\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+\hypersetup{colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black}
 
-\renewcommand{\baselinestretch}{1.25}
+\renewcommand{\baselinestretch}{1.26}
 \setlength{\parindent}{1em}
 
 \theoremstyle{definition}
-\newtheorem{theorem}{定理}
-\newtheorem{lemma}{補題}
-\newtheorem{corollary}{系}
-\theoremstyle{definition}
-\newtheorem{definition}{定義}
-\newtheorem{example}{例}
-\newtheorem{remark}{注意}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{lemma}[theorem]{補題}
+\newtheorem{corollary}[theorem]{系}
+\newtheorem{definition}[theorem]{定義}
+\newtheorem{example}[theorem]{例}
+\newtheorem{remark}[theorem]{注意}
 \renewcommand{\proofname}{証明}
 \renewcommand{\figurename}{図}
 \renewcommand{\contentsname}{目次}
 \renewcommand{\refname}{参考文献}
 
-\newtcolorbox{idea}[1][]{colback=yellow!6,colframe=orange!70!black,
-  fonttitle=\sffamily\bfseries,title={#1},boxrule=0.6pt,arc=2pt}
-\newtcolorbox{summary}[1][]{colback=blue!3,colframe=blue!50!black,
-  fonttitle=\sffamily\bfseries,title={#1},boxrule=0.6pt,arc=2pt}
+\newtcolorbox{idea}[1][]{
+  colback=yellow!7,colframe=orange!75!black,
+  fonttitle=\sffamily\bfseries,title={#1},
+  before title={\hypersetup{linkcolor=white}},
+  boxrule=0.6pt,arc=2.5pt,breakable
+}
+\newtcolorbox{goalbox}[1][]{
+  colback=blue!4,colframe=blue!55!black,
+  fonttitle=\sffamily\bfseries,title={#1},
+  before title={\hypersetup{linkcolor=white}},
+  boxrule=0.7pt,arc=2.5pt,breakable
+}
+\newtcolorbox{standalonebox}[1][]{
+  colback=green!5,colframe=green!45!black,
+  fonttitle=\sffamily\bfseries,title={#1},
+  before title={\hypersetup{linkcolor=white}},
+  boxrule=0.7pt,arc=2.5pt,breakable
+}
 
 \newcommand{\floor}[1]{\lfloor #1 \rfloor}
 \newcommand{\ceil}[1]{\lceil #1 \rceil}
 
-% 3×3 などの格子に数を書く: \tgrid{x}{y}{{a,b,c},{d,e,f},...}
+% 整数グリッド描画（負のマスを薄い赤で塗る）
 \newcommand{\tgrid}[3]{%
   \begin{scope}[shift={(#1,#2)}]
   \foreach \row [count=\i] in {#3} {
     \foreach \v [count=\j] in \row {
-      \ifnum\v<0 \fill[red!22] (\j*0.6-0.6,-\i*0.6) rectangle (\j*0.6,-\i*0.6+0.6);\fi
-      \draw (\j*0.6-0.6,-\i*0.6) rectangle (\j*0.6,-\i*0.6+0.6);
-      \node at (\j*0.6-0.3,-\i*0.6+0.3) {\small $\v$};
+      \ifnum\v<0 \fill[red!20] (\j*0.64-0.64,-\i*0.64) rectangle (\j*0.64,-\i*0.64+0.64);\fi
+      \draw (\j*0.64-0.64,-\i*0.64) rectangle (\j*0.64,-\i*0.64+0.64);
+      \node at (\j*0.64-0.32,-\i*0.64+0.32) {\small $\v$};
     }
   }
   \end{scope}}
 
-% 記号入りの格子（色付けなし）
+% 記号・分数グリッド描画（色塗りなし）
 \newcommand{\sgrid}[3]{%
   \begin{scope}[shift={(#1,#2)}]
   \foreach \row [count=\i] in {#3} {
     \foreach \v [count=\j] in \row {
-      \draw (\j*0.6-0.6,-\i*0.6) rectangle (\j*0.6,-\i*0.6+0.6);
-      \node at (\j*0.6-0.3,-\i*0.6+0.3) {\small $\v$};
+      \draw (\j*0.68-0.68,-\i*0.68) rectangle (\j*0.68,-\i*0.68+0.68);
+      \node at (\j*0.68-0.34,-\i*0.68+0.34) {\small $\v$};
     }
   }
   \end{scope}}
 
-\title{\sffamily\bfseries 立体の数表を「$-1$ まで」許して動かす\\[2pt]
-\large 一般の $-1$ 緩和連結性の、ていねいな完全証明}
-\author{草稿}
-\date{2026年12月9日}
+\title{\sffamily\bfseries 立体の数表を「$-1$ まで」許して動かす\\[4pt]
+\large アイディアからトップダウンで読む、$-1$ 緩和連結性の完全証明}
+\author{解説草稿}
+\date{2026年12月}
 
 \begin{document}
 \maketitle
 
-\begin{summary}[この文書について]
-この文書は、リポジトリに収録した主定理（どんな大きさの立体の数表でも、途中のマスを $-1$ 以上に保ったまま「基本移動」だけで結べる）の証明を、
-\textbf{中学校で習う算数・数学（整数、分数、切り捨て・切り上げ、文字式）だけで読めるように}
-書き直した草稿です。骨子ではなく、すべての段階に理由を付けた完全な証明を目指しました。
-図と具体例をたくさん入れてあるので、まず例を手で追いかけ、そのあとで一般の証明を読むのがおすすめです。
+\begin{goalbox}[この文書の目標と約束]
+縦・横・高さにマスが並んだ「立体の数表」において、縦・横・高さそれぞれの方向の合計をまったく変えずに、$2\times 2\times 2$ の8マスに $+1$ と $-1$ を交互に足す「基本移動」だけを繰り返して、ある表から別の表へ移し替える問題を考えます。
 
-同じ定理は Lean 4 という証明検査ソフトでも機械的に確かめられています（第\ref{sec:lean}節）。
-\end{summary}
+この文書では、\textbf{「途中の表でマスの数が $-1$ になることまで許せば、どんな大きさの表でも必ず移し替えられる」}という定理（Yoshida--Barnhill の予想14を含む一般定理）を、\textbf{ごまかしや省略のない完全な証明}として解説します。
 
-\tableofcontents
+\smallskip
+\textbf{読みやすさのための4つの約束：}
+\begin{enumerate}[nosep,leftmargin=1.6em]
+  \item \textbf{予備知識は中学〜高校初歩の数学だけ：} 整数・分数・文字式・不等式だけで読めます。新しく使う言葉や記号は、直感的な説明の部分であっても、\textbf{必ず登場したその場で定義してから}使います。
+  \item \textbf{添え字（番号）を省略しない：} 「どのシートの、何行目・何列目のマスの数か」が途中で迷子にならないよう、式の中ではマスの位置 $(i,j,k)$ や $(i,j)$、足し算の範囲をすべて明記します。
+  \item \textbf{トップダウン（全体像から細部へ）：} 小さな補題を積み上げて最後にやっと結論が見える書き方はしません。先に「なぜ素朴な方法だと失敗し、どんなアイディアで解決するのか」という設計図全体を示し、そのあとで各ステップの細かい証明を行います。
+  \item \textbf{難しい2つの部品は「その節だけで独立して読める」構成：} 証明の中で本当に頭を使う2つの平面パズル（第\ref{sec:standalone1}節と第\ref{sec:standalone2}節）は、前の節の記号を知らなくても\textbf{その節を開くだけで最初から最後まで読める独立した読み物}にしてあります。
+\end{enumerate}
+\end{goalbox}
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=blue!50!black,rounded corners=3pt,fill=blue!4,align=center,font=\small,inner sep=4.5pt},
+  indep/.style={draw=green!45!black,very thick,rounded corners=3pt,fill=green!6,align=center,font=\small,inner sep=4.5pt}
+]
+  \node[box,fill=orange!10,draw=orange!70!black,minimum width=13.2cm] (s1) at (0,0)
+    {\textbf{第\ref*{sec:problem}節　問題のルールとゴール（主定理）}：言葉と記号の定義、$0$ 以上では動けない例};
+  \node[box,fill=yellow!12,draw=orange!70!black,minimum width=13.2cm] (s2) at (0,-1.25)
+    {\textbf{第\ref*{sec:ideas}節　トップダウンで見る3つのアイディア}：なぜ素朴だと失敗するか？ 解決の全体設計図};
+  \node[box,minimum width=13.2cm] (s3) at (0,-2.5)
+    {\textbf{第\ref*{sec:assembly}節　全体の組み立て証明}：3つのアイディアを数式にし、下の2つの定理を使って主定理を証明};
+  \node[indep,minimum width=6.3cm] (s4) at (-3.45,-4.05)
+    {\textbf{第\ref*{sec:standalone1}節【独立して読める節1】}\\平面マス目の定理I\\（合計 $0$ を保ったまま分数を整数にする）};
+  \node[indep,minimum width=6.3cm] (s5) at (3.45,-4.05)
+    {\textbf{第\ref*{sec:standalone2}節【独立して読める節2】}\\平面マス目の定理II\\（2枚のマス目の間で $-1$ 以上を保って動かす）};
+  \node[box,minimum width=13.2cm] (s6) at (0,-5.6)
+    {\textbf{第\ref*{sec:walkthrough}節　最初から最後まで手で追える実演}　／　\textbf{第\ref*{sec:appendix}節　補足とコンピュータ検証}};
+  \draw[-{Stealth},thick] (s1)--(s2);
+  \draw[-{Stealth},thick] (s2)--(s3);
+  \draw[-{Stealth},thick,green!45!black] (s4)--(s3.south -| s4.north);
+  \draw[-{Stealth},thick,green!45!black] (s5)--(s3.south -| s5.north);
+  \draw[-{Stealth},thick] (s3)--(0,-5.15);
+\end{tikzpicture}
+\caption{この文書の構成マップ。上から順にトップダウンで読めるほか、緑色の第\ref{sec:standalone1}節・第\ref{sec:standalone2}節はそれぞれ単独で開いても読めるように書かれている。}
+\label{fig:roadmap}
+\end{figure}
+
+{\small\tableofcontents}
+\newpage
 
 %======================================================================
-\section{どんな問題か}
+\section{問題のルールとゴール（主定理）}\label{sec:problem}
 %======================================================================
 
-\subsection{立体の数表}
+まず、この文書で扱う「立体の数表」と「基本移動」のルール、そして証明したいゴール（主定理）を、使う記号と合わせて正確に定めます。
 
-縦 $I$ 行・横 $J$ 列のマス目を書いた紙を、$K$ 枚重ねたものを考えます。
-それぞれのマスには $0, 1, 2, \dots$ のような整数が1つずつ書いてあります。
-これを\textbf{立体の数表}（数学では「三元分割表」）とよびます。
+\subsection{立体の数表とマスの番号 $(i,j,k)$}
 
-紙のことを\textbf{シート}とよび、上から順に シート $1$、シート $2$、\dots、シート $K$ とします。
-シート $k$ の $i$ 行目・$j$ 列目のマスに書かれた数を
+$I, J, K$ を $1$ 以上の整数とします。
+縦に $I$ 行、横に $J$ 列のマス目が描かれた紙を、上から下へ $K$ 枚重ねたものを\textbf{立体の数表}（統計学では「三元分割表」）とよびます。また、重ねた1枚1枚の紙を\textbf{シート}とよびます。
+
+マスの場所を迷わず指し示すために、3つの番号 $(i, j, k)$ を使います（図\ref{fig:3dtable}）：
+\begin{itemize}[nosep]
+  \item $i$ は\textbf{行の番号}（上から $1$ 行目、$2$ 行目、$\dots$、$I$ 行目；つまり $1 \le i \le I$）。
+  \item $j$ は\textbf{列の番号}（左から $1$ 列目、$2$ 列目、$\dots$、$J$ 列目；つまり $1 \le j \le J$）。
+  \item $k$ は\textbf{シートの番号}（上から $1$ 枚目、$2$ 枚目、$\dots$、$K$ 枚目；つまり $1 \le k \le K$）。
+\end{itemize}
+シート $k$ の $i$ 行目・$j$ 列目にある1つのマスを\textbf{マス $(i, j, k)$} とよび、立体の数表 $X$ のマス $(i, j, k)$ に書かれた数を
 \[
-  X(i,j,k)
+  X(i, j, k)
 \]
-と書きます。また、シート $k$ だけを取り出した $I \times J$ のマス目を $X_k$ と書きます。
+と書きます。また、どのシートかによらず平面上の「$i$ 行目・$j$ 列目」という場所を指すときは\textbf{位置 $(i, j)$} とよびます。立体の数表には全部で $I \times J \times K$ 個のマスがあります。
 
-\begin{figure}[h]
+\begin{figure}[htb]
 \centering
 \begin{tikzpicture}
   \tgrid{0}{0}{{1,0,2},{0,1,0},{1,0,1}}
-  \tgrid{2.6}{0}{{0,1,0},{2,0,1},{0,1,1}}
-  \tgrid{5.2}{0}{{3,0,1},{0,2,0},{1,1,0}}
-  \node[above] at (0.9,0.05) {\small シート1};
-  \node[above] at (3.5,0.05) {\small シート2};
-  \node[above] at (6.1,0.05) {\small シート3};
-  \draw[-{Stealth}] (0,-2.0)--(1.8,-2.0) node[midway,below]{\small 列 $j=1,2,3$};
-  \draw[-{Stealth}] (-0.25,0)--(-0.25,-1.8) node[midway,left]{\small 行 $i=1,2,3$};
-  \node at (2.2,-0.9) {\small ／};
-  \node at (4.8,-0.9) {\small ／};
+  \tgrid{3.3}{0}{{0,1,0},{2,0,1},{0,1,1}}
+  \tgrid{6.6}{0}{{3,0,1},{0,2,0},{1,1,0}}
+  \node[above] at (0.96,0.08) {\small シート $k=1$};
+  \node[above] at (4.26,0.08) {\small シート $k=2$};
+  \node[above] at (7.56,0.08) {\small シート $k=3$};
+  \draw[-{Stealth}] (0,-2.18)--(1.92,-2.18) node[midway,below]{\small 列 $j = 1, 2, 3$};
+  \draw[-{Stealth}] (-0.28,0)--(-0.28,-1.92) node[midway,left]{\small 行 $i = 1, 2, 3$};
+  \draw[orange!85!black,very thick] (3.3+0.64,-0.64*3) rectangle (3.3+0.64*2,-0.64*2);
+  \draw[orange!85!black,-{Stealth},thick] (5.6,-2.35) node[below,font=\small]{マス $(3,2,2)$ の値 $X(3,2,2)=1$}
+    -- (3.3+0.96,-1.96);
 \end{tikzpicture}
-\caption{$I=J=K=3$ の立体の数表のイメージ。実際にはこの3枚を上から順に重ねたものを考える。}
-\label{fig:sheets}
+\caption{$I=3,\ J=3,\ K=3$ の立体の数表 $X$ の例。3枚のシートを上から順に重ねて考える。たとえばシート $2$ の $3$ 行目・$2$ 列目の数は $X(3,2,2)=1$ である。}
+\label{fig:3dtable}
 \end{figure}
 
-\subsection{3種類の「合計」}
+\paragraph{足し算の記号 $\sum$（シグマ）の約束。}
+たくさんの数の足し算を短く正確に書くために、記号 $\sum$ を次の意味で使います。
+整数 $a \le b$ に対して、
+\[
+  \sum_{k=a}^{b} f(k) \quad\text{とは、}\quad f(a) + f(a+1) + \dots + f(b) \text{（$k$ を $a$ から $b$ まで $1$ ずつ増やして全部足した和）}
+\]
+を表す記号です。たとえば $\sum_{k=1}^{3} X(i, j, k) = X(i, j, 1) + X(i, j, 2) + X(i, j, 3)$ です。また $b = a$ のとき $\sum_{k=a}^{a} f(k)$ は $f(a)$ ただ1つを表し、$\sum_{k=1}^{0} f(k)$ のように「$1$ から $0$ まで（足す個数が $0$ 個）」となったときは $0$ と約束します。この文書では、$\sum$ の下と上の範囲を省略することは一度もありません。
 
-立体の数表について、次の3種類の合計を考えます。
+\subsection{3種類の合計（行の合計・列の合計・串刺しの合計）}
 
+立体の数表 $X$ について、3つの方向に沿った合計を定めます。
+
+\begin{definition}[3種類の合計]\label{def:margins}
+大きさ $I \times J \times K$ の立体の数表 $X$ に対して、次の3種類の合計を考える。
 \begin{enumerate}[label=(\textbf{\Alph*})]
-  \item \textbf{行の合計}：シート $k$ の $i$ 行目にある数を全部たしたもの。
-        （すべての $i$ と $k$ について考える。）
-  \item \textbf{列の合計}：シート $k$ の $j$ 列目にある数を全部たしたもの。
-        （すべての $j$ と $k$ について考える。）
-  \item \textbf{串刺しの合計}：同じ位置 $(i,j)$ のマスを、シート $1$ から $K$ まで串で刺すように全部たしたもの。
-        （すべての $i$ と $j$ について考える。）
+  \item \textbf{行の合計}：シート $k$（$1 \le k \le K$）の $i$ 行目（$1 \le i \le I$）にある $J$ 個の数を横に足した和
+        \[
+          \sum_{j=1}^{J} X(i, j, k) \;=\; X(i, 1, k) + X(i, 2, k) + \dots + X(i, J, k).
+        \]
+  \item \textbf{列の合計}：シート $k$（$1 \le k \le K$）の $j$ 列目（$1 \le j \le J$）にある $I$ 個の数を縦に足した和
+        \[
+          \sum_{i=1}^{I} X(i, j, k) \;=\; X(1, j, k) + X(2, j, k) + \dots + X(I, j, k).
+        \]
+  \item \textbf{串刺しの合計}：同じ位置 $(i, j)$（$1 \le i \le I,\ 1 \le j \le J$）のマスを、シート $1$ からシート $K$ まで上から下へ串で刺すように全部足した和
+        \[
+          \sum_{k=1}^{K} X(i, j, k) \;=\; X(i, j, 1) + X(i, j, 2) + \dots + X(i, j, K).
+        \]
 \end{enumerate}
+同じ大きさ $I \times J \times K$ を持つ2つの立体の数表 $X$ と $Y$ が、すべての番号について (A) 行の合計、(B) 列の合計、(C) 串刺しの合計を一致させるとき、\textbf{「$X$ と $Y$ は3種類の合計がすべて等しい」}（専門用語では「二次周辺和が等しい」）という。
+\end{definition}
 
-この3種類をまとめて\textbf{周辺和}とよびます。
-二つの数表 $X, Y$ で (A)(B)(C) がすべて同じとき、「\textbf{周辺和が等しい}」といいます。
+たとえば図\ref{fig:3dtable}の表 $X$ では、シート $1$ の $1$ 行目の「行の合計」は $1 + 0 + 2 = 3$ であり、位置 $(1, 1)$ の「串刺しの合計」は $1 + 0 + 3 = 4$ です。
 
-\subsection{基本移動}
+\subsection{3種類の合計を変えない最小の操作：基本移動}
 
-\begin{definition}[基本移動]
-異なる2つの行 $i \ne i'$、異なる2つの列 $j \ne j'$、異なる2つのシート $k \ne k'$ を選びます。
-そして次の8マスの数を変える操作を\textbf{基本移動}といいます。
-\begin{itemize}
-  \item シート $k$ では、$(i,j)$ と $(i',j')$ に $+1$、$(i,j')$ と $(i',j)$ に $-1$。
-  \item シート $k'$ では、反対に $(i,j)$ と $(i',j')$ に $-1$、$(i,j')$ と $(i',j)$ に $+1$。
+3種類の合計 (A)(B)(C) を1つも変えずに、表の中の数だけを少しずつ動かす操作を定義します。
+
+\begin{definition}[基本移動]\label{def:basic-move}
+異なる2つの行番号 $i_1, i_2$（$1 \le i_1 \le I,\ 1 \le i_2 \le I,\ i_1 \ne i_2$）、異なる2つの列番号 $j_1, j_2$（$1 \le j_1 \le J,\ 1 \le j_2 \le J,\ j_1 \ne j_2$）、異なる2つのシート番号 $k_1, k_2$（$1 \le k_1 \le K,\ 1 \le k_2 \le K,\ k_1 \ne k_2$）を選ぶ。立体の数表の $I \times J \times K$ 個のマスのうち、次の8マスだけに $+1$ または $-1$ を加え、残りのマスは一切変えない操作を\textbf{基本移動}とよぶ（図\ref{fig:basic-move}）：
+\begin{itemize}[nosep]
+  \item \textbf{シート $k_1$ の4マス}：マス $(i_1, j_1, k_1)$ と $(i_2, j_2, k_1)$ に $+1$ を加え、マス $(i_1, j_2, k_1)$ と $(i_2, j_1, k_1)$ に $-1$ を加える。
+  \item \textbf{シート $k_2$ の4マス}：符号を逆にし、マス $(i_1, j_1, k_2)$ と $(i_2, j_2, k_2)$ に $-1$ を加え、マス $(i_1, j_2, k_2)$ と $(i_2, j_1, k_2)$ に $+1$ を加える。
 \end{itemize}
 \end{definition}
 
-\begin{figure}[h]
+\begin{figure}[htb]
 \centering
 \begin{tikzpicture}
   \tgrid{0}{0}{{+1,-1},{-1,+1}}
-  \tgrid{3}{0}{{-1,+1},{+1,-1}}
-  \node[above] at (0.6,0.05) {\small シート $k$};
-  \node[above] at (3.6,0.05) {\small シート $k'$};
-  \node[left] at (0,-0.3) {\small 行 $i$};
-  \node[left] at (0,-0.9) {\small 行 $i'$};
-  \node[below] at (0.3,-1.2) {\small $j$};
-  \node[below] at (0.9,-1.2) {\small $j'$};
-  \node[below] at (3.3,-1.2) {\small $j$};
-  \node[below] at (3.9,-1.2) {\small $j'$};
+  \tgrid{4.2}{0}{{-1,+1},{+1,-1}}
+  \node[above] at (0.64,0.08) {\small シート $k_1$};
+  \node[above] at (4.84,0.08) {\small シート $k_2$};
+  \node[left] at (-0.08,-0.32) {\small 行 $i_1$};
+  \node[left] at (-0.08,-0.96) {\small 行 $i_2$};
+  \node[left] at (4.12,-0.32) {\small 行 $i_1$};
+  \node[left] at (4.12,-0.96) {\small 行 $i_2$};
+  \node[below,font=\scriptsize] at (-0.3,-1.32) {列};
+  \node[below] at (0.32,-1.3) {\small $j_1$};
+  \node[below] at (0.96,-1.3) {\small $j_2$};
+  \node[below,font=\scriptsize] at (3.9,-1.32) {列};
+  \node[below] at (4.52,-1.3) {\small $j_1$};
+  \node[below] at (5.16,-1.3) {\small $j_2$};
 \end{tikzpicture}
-\caption{基本移動で加える数。選んだ $2\times2\times2$ の8マス以外は変えない。赤いマスは $-1$ を加えるマス。}
-\label{fig:move}
+\caption{基本移動で8つのマスに加える数（赤いマスは $-1$ を加える場所）。この8マス以外の数は変わらない。どの行・どの列・どの位置の串刺しで見ても、変化する場所には $+1$ と $-1$ が1つずつ入っている。}
+\label{fig:basic-move}
 \end{figure}
 
-\begin{idea}[基本移動は周辺和を変えない]
-図\ref{fig:move}を見ると、どの行を見ても $+1$ と $-1$ が1つずつ、どの列を見ても $+1$ と $-1$ が1つずつ、
-同じ位置を串刺しにしても $+1$ と $-1$ が1つずつです。
-だから基本移動をしても (A)(B)(C) の合計は1つも変わりません。
-\end{idea}
-
-逆向きの基本移動（$+1$ と $-1$ を入れかえたもの）は、$k$ と $k'$ を入れかえた基本移動と同じです。
-
-\subsection{問題：基本移動だけで行き来できるか}
-
-周辺和が等しい2つの数表 $X, Y$（どちらもマスはすべて $0$ 以上）があるとき、
-基本移動を何回かくり返して $X$ から $Y$ にたどりつけるでしょうか。
-
-基本移動は周辺和を変えないので、周辺和が違う表には行けません。問題は、周辺和が同じなら必ず行けるか、です。
-ここで「途中の表」にどんな条件を付けるかが大切です。
-
-\begin{itemize}
-  \item 途中の表もすべてのマスが $0$ 以上でなければならない、とすると、
-        \textbf{行けない場合があります}（次の例\ref{ex:isolated}）。
-  \item 途中の表では、マスが $-1$ になることまでは許す、とすると、
-        \textbf{いつでも行ける}、というのがこの文書の主定理です。
+図\ref{fig:basic-move}からすぐ分かるように、基本移動には次の大事な性質があります：
+\begin{itemize}[nosep]
+  \item \textbf{3種類の合計 (A)(B)(C) がまったく変わらない：} 変化する行（シート $k_1, k_2$ の行 $i_1, i_2$）には必ず $+1$ と $-1$ が1つずつあるので和は $+1 + (-1) = 0$ 変化です。列の合計・串刺しの合計もまったく同じ理由で変化しません。
+  \item \textbf{逆戻りの操作も基本移動である：} シート番号 $k_1$ と $k_2$ の役割を入れかえれば（あるいは行番号 $i_1$ と $i_2$ を入れかえれば）、$+1$ と $-1$ がすべて逆になり、直前の基本移動を打ち消す基本移動になります。
 \end{itemize}
+なお、もし $I, J, K$ のどれかが $1$ のとき（たとえばシートが $K=1$ 枚しかないとき）は、異なる2つの番号を選べないので基本移動は1種類もありませんが、その場合はそもそも「3種類の合計がすべて等しい2つの表 $X, Y$ は最初から同じ表（すべてのマスで $X(i,j,k)=Y(i,j,k)$）」になります（たとえば $K=1$ なら串刺しの合計(C)が一致するだけで $X(i,j,1)=Y(i,j,1)$ です）。そのときは「基本移動を $0$ 回行う（何もしない）」ことで $X$ から $Y$ へ到達しているとみなします。
 
-\begin{example}[$0$ 以上のままでは1歩も動けない表]\label{ex:isolated}
-$I=J=3$、$K=2$ として、次の2つの表を考えます。
+\subsection{なぜ「$-1$ まで許す」のか？ そしてこの文書のゴール}
 
-\begin{center}
+出発の表 $X$ と目標の表 $Y$ は、どちらもすべてのマス $(i, j, k)$ が $0$ 以上の整数であり、3種類の合計 (A)(B)(C) がすべて等しいとします。このとき、基本移動を何回か繰り返して $X$ から $Y$ に移し替えられるでしょうか？
+
+実は、「途中の表でもすべてのマスを $0$ 以上に保つ」という厳しいルールにすると、\textbf{たった1歩すら動けずに詰んでしまう表}が存在します。まずその実例を見ましょう。
+
+\begin{example}[$0$ 以上のままでは1歩も動けない $3 \times 3 \times 2$ の表]\label{ex:stuck}
+$I = 3,\ J = 3,\ K = 2$（$3 \times 3$ のシートが2枚）として、図\ref{fig:stuck}の2つの表 $X$ と $Y$ を考えます。
+
+\begin{figure}[htb]
+\centering
 \begin{tikzpicture}
-  \node at (-0.8,-0.9) {$X$：};
+  \node[font=\bfseries] at (-0.85,-0.96) {$X$：};
   \tgrid{0}{0}{{0,1,0},{0,0,1},{1,0,0}}
-  \tgrid{2.3}{0}{{0,0,1},{1,0,0},{0,1,0}}
-  \node[above] at (0.9,0.05) {\small シート1};
-  \node[above] at (3.2,0.05) {\small シート2};
-  \node at (6.0,-0.9) {$Y$：};
+  \tgrid{2.45}{0}{{0,0,1},{1,0,0},{0,1,0}}
+  \node[above] at (0.96,0.06) {\small シート $1$};
+  \node[above] at (3.41,0.06) {\small シート $2$};
+
+  \node[font=\bfseries] at (5.95,-0.96) {$Y$：};
   \tgrid{6.8}{0}{{0,0,1},{1,0,0},{0,1,0}}
-  \tgrid{9.1}{0}{{0,1,0},{0,0,1},{1,0,0}}
-  \node[above] at (7.7,0.05) {\small シート1};
-  \node[above] at (10.0,0.05) {\small シート2};
+  \tgrid{9.25}{0}{{0,1,0},{0,0,1},{1,0,0}}
+  \node[above] at (7.76,0.06) {\small シート $1$};
+  \node[above] at (10.21,0.06) {\small シート $2$};
 \end{tikzpicture}
-\end{center}
+\caption{3種類の合計がすべて等しい2つの表 $X$ と $Y$（$Y$ は $X$ のシート $1$ とシート $2$ を入れかえた表）。どちらも全マス $0$ 以上だが、$0$ 以上を保ったままでは $X$ から基本移動を1回も行うことができない。}
+\label{fig:stuck}
+\end{figure}
 
-$Y$ は $X$ の2枚のシートを入れかえたものです。
-どちらの表も、各シートの各行・各列の合計は $1$、串刺しの合計は「対角線（$(1,1),(2,2),(3,3)$）だけ $0$、ほかは $1$」です。
-よって $X$ と $Y$ の周辺和は等しく、$X \ne Y$ です。
+$X$ と $Y$ はどちらも、各シートのどの行の合計も $1$、どの列の合計も $1$ であり、串刺しの合計は「左上から右下への対角線の位置 $(1,1), (2,2), (3,3)$ だけ $0$、それ以外の6つの位置は $1$」となっていて、3種類の合計 (A)(B)(C) がすべて一致しています。しかし $X$ と $Y$ は異なる表です（たとえば $X(1,2,1)=1$ ですが $Y(1,2,1)=0$ です）。
 
-\textbf{$X$ からは、マスを $0$ 以上に保つ基本移動が1つもありません。}
-理由：シートは2枚しかないので、基本移動はシート1とシート2を両方使い、
-行 $\{i,i'\}$ と列 $\{j,j'\}$ が作る4つの位置 $(i,j),(i,j'),(i',j),(i',j')$ のうち、
-2つの位置でシート1から $1$ を引き、残り2つの位置でシート2から $1$ を引きます。
-つまり4つの位置すべてで、どちらかのシートから $1$ を引きます。
-ところが、番号は $1,2,3$ の3つしかないので、2つの行番号 $\{i,i'\}$ と2つの列番号 $\{j,j'\}$ には必ず共通の番号があります（$2+2>3$）。
-共通の番号を $a$ とすると、4つの位置のどれかは対角線のマス $(a,a)$ です。
-対角線のマスは両方のシートで $0$ なので、そこから $1$ を引くと $-1$ になってしまいます。
-同じ理由で $Y$ からも動けません。
-
-したがって、途中の表に $0$ 以上を求めると $X$ から $Y$ へは行けません。
-「$-1$ までは許す」という条件は、これ以上きびしくできない（$0$ 以上にはできない）ことが分かります。
-この例は第\ref{sec:example}節で、主定理の方法で実際に2手で結びます。
+ここで $X$ に対してどんな基本移動を1回試みても、\textbf{必ずどこかのマスが $-1$ になってしまいます}。理由は次の通りです：
+\begin{itemize}[nosep]
+  \item シートは $1$ と $2$ の2枚しかないので、基本移動は必ずシート $1$ とシート $2$ の両方を使います。
+  \item 選んだ2つの行番号 $\{i_1, i_2\}$ と2つの列番号 $\{j_1, j_2\}$ が作る4つの位置 $(i_1, j_1)$、$(i_1, j_2)$、$(i_2, j_1)$、$(i_2, j_2)$ を見ると、図\ref{fig:basic-move}より、4つの位置のどれでも「シート $1$ かシート $2$ のどちらか一方」に必ず $-1$ を加えます。
+  \item ところが番号は $\{1, 2, 3\}$ の3種類しかないので、2個の行番号 $\{i_1, i_2\}$ と2個の列番号 $\{j_1, j_2\}$ を選ぶと、個数の和が $2 + 2 = 4 > 3$ となり、\textbf{行番号と列番号の両方に含まれる共通の番号 $a \in \{1, 2, 3\}$ が少なくとも1つ必ずあります}。
+  \item すると4つの位置の中に必ず対角線の位置 $(a, a)$ が含まれます。しかし表 $X$ では対角線のマスはシート $1$ でも $X(a, a, 1) = 0$、シート $2$ でも $X(a, a, 2) = 0$ です。だから、どちらのシートから $1$ を引いても、そのマスは $0 - 1 = -1$ になってしまうのです。
+\end{itemize}
 \end{example}
 
-%======================================================================
-\section{主定理}
-%======================================================================
+つまり、基本移動だけで同じ合計を持つ表どうしを結ぶには、\textbf{途中の表でマスが $-1$ になることを許すのが必要最低限のルール緩和}なのです。そして驚くべきことに、たった $-1$ まで（$-2$ 以下は一切許さず $-1$ 以上に）緩めるだけで、\textbf{どんなに大きな表でも、どんな数の配置でも、例外なく必ず行き来できるようになります}。これがこの文書で証明する主定理です。
 
-\begin{theorem}[一般の $-1$ 緩和連結性]\label{thm:main}
-$I, J, K$ を正の整数とし、$X$ と $Y$ を $I \times J \times K$ の立体の数表で、
-すべてのマスが $0$ 以上の整数であり、周辺和 (A)(B)(C) がすべて等しいものとする。
-このとき、基本移動を有限回くり返して $X$ から $Y$ へ行く方法で、
-\textbf{途中のすべての表のすべてのマスが $-1$ 以上}であるものが存在する。
+\begin{goalbox}[定理 \ref{thm:main}（主定理：一般の $-1$ 緩和連結性）]
+\begin{theorem}\label{thm:main}
+$I, J, K$ を任意の正の整数とする。大きさ $I \times J \times K$ の2つの立体の数表 $X$ と $Y$ が、
+\begin{enumerate}[label=(\arabic*),nosep]
+  \item すべての行 $i$（$1 \le i \le I$）・列 $j$（$1 \le j \le J$）・シート $k$（$1 \le k \le K$）について、$X(i, j, k)$ と $Y(i, j, k)$ はどちらも $0$ 以上の整数であり、
+  \item 定義\ref{def:margins}の3種類の合計 (A) 行の合計、(B) 列の合計、(C) 串刺しの合計がすべて等しい
+\end{enumerate}
+とする。このとき、有限個の基本移動の列があって、表 $X$ にそれらを1回ずつ順番に行うことで表 $Y$ に一致させることができ、しかも\textbf{途中に現れるすべての表 $Z$（出発の $X$、1回ごとの基本移動の直後の表、到着の $Y$ のすべて）において、すべてのマス $(i, j, k)$ で}
+\[
+  Z(i, j, k) \;\ge\; -1
+\]
+が成り立つ。
 \end{theorem}
+\end{goalbox}
 
-「途中のすべての表」には、1回1回の基本移動のあとの表がすべて含まれます。
-
-\begin{definition}[安全]\label{def:safe}
-立体の表 $Z$ が、すべての $i, j, k$ で $Z(i,j,k) \ge -1$ を満たすとき、$Z$ は\textbf{安全}であるという。
-基本移動の列が\textbf{安全}であるとは、1回1回の基本移動のあとの表がすべて安全であることをいう。
-\end{definition}
-
-この言葉を使うと、定理\ref{thm:main}は「$X$ から $Y$ への安全な基本移動の列が存在する」と言いかえられます。
-以下、「安全」はこの意味だけで使います。
-
-\begin{corollary}[Yoshida--Barnhill の予想14]
-特に $I, J, K$ がすべて $4$ 以上のときも定理\ref{thm:main}は成り立つ。
-これは Yoshida と Barnhill（2024年）が予想14として述べた主張である。
-\end{corollary}
+特に $I \ge 4,\ J \ge 4,\ K \ge 4$ の場合にこの定理が成り立つかどうかは、統計学の研究者 Yoshida と Barnhill が2024年の論文~\cite{YB}（プレプリントは2022年）で未解決問題（予想14）として提出していたもので、定理\ref{thm:main}はそれをすべての大きさで肯定的に解決します（第\ref{sec:walkthrough}節では、例\ref{ex:stuck}の動けなかった表 $X, Y$ も実際にたった2回の基本移動で結びます）。
 
 %======================================================================
-\section{証明のあらすじ}\label{sec:outline}
+\section{トップダウンで見る証明の3つのアイディア（直感的な理解）}\label{sec:ideas}
 %======================================================================
 
-細かい証明に入る前に、全体の考え方を説明します。
+いきなり細かい数式の証明に入るのではなく、この節では\textbf{「どう考えれば定理\ref{thm:main}のような道が見つかるのか」}をトップダウンに設計します。この節でも、まだ定義していない言葉を先回りして使うことはしません。必要な概念はその場で1つずつ定義しながら進みます。
 
-\subsection{発想：$0$ 以上のまま進む「理想の道」は直線}
+\subsection{全体の出発点：分数を使ってよければ「まっすぐ混ぜる道」がある}
 
-$X$ から $Y$ へ、全マスを $0$ 以上に保ったまま「なめらかに」動く道なら、すぐに作れます。
-時刻 $t$ を $0$ から $1$ まで動かして、
-\[
-  \text{時刻}\ t\ \text{の理想の表} \;=\; (1-t)\,X + t\,Y
-\]
-とすればよいのです（$X$ を $1-t$ の割合、$Y$ を $t$ の割合で混ぜたもの）。
-$t=0$ で $X$、$t=1$ で $Y$ になり、途中も
-\begin{itemize}
-  \item $0$ 以上の数を $0$ 以上の割合で混ぜているので、\textbf{全マスが $0$ 以上}、
-  \item 周辺和はたし算なので、混ぜても\textbf{周辺和は $X, Y$ と同じ}
+まず、「整数の表でなければいけない」という制限をいったん忘れてみましょう。
+$0 \le t \le 1$ を満たす数 $t$（$t = 0$ から $t = 1$ まで進む「時刻」だと思ってください）を1つとるごとに、新しい表 $W_t$ の各マス $(i, j, k)$ の値を、$X(i, j, k)$ と $Y(i, j, k)$ を $(1-t) : t$ の割合で混ぜた式
+\begin{equation}\label{eq:ideal}
+  W_t(i, j, k) \;=\; (1 - t)\,X(i, j, k) + t\,Y(i, j, k)
+\end{equation}
+で決めます。この表 $W_t$ を\textbf{時刻 $t$ の理想の表}とよびます。すると、次の3つがすぐに分かります：
+\begin{itemize}[nosep]
+  \item $t = 0$ のときは $W_0(i, j, k) = 1 \cdot X(i, j, k) + 0 \cdot Y(i, j, k) = X(i, j, k)$ で出発の表 $X$ そのもの、$t = 1$ のときは $W_1(i, j, k) = Y(i, j, k)$ で目標の表 $Y$ そのものです。
+  \item $0 \le t \le 1$ だから $1 - t \ge 0$ かつ $t \ge 0$ です。$X(i, j, k) \ge 0$ と $Y(i, j, k) \ge 0$ に $0$ 以上の数を掛けて足しているので、\textbf{どの時刻 $t$ でも、すべてのマスで $W_t(i, j, k) \ge 0$ です}。
+  \item 3種類の合計 (A)(B)(C) も $X$（および $Y$）と完全に一致します。たとえば行の合計なら $\sum_{j=1}^{J} W_t(i, j, k) = (1-t)\sum_{j=1}^{J} X(i, j, k) + t\sum_{j=1}^{J} Y(i, j, k)$ ですが、$Y$ の行の合計は $X$ の行の合計と同じなので、くくり出すと $((1-t)+t)\sum_{j=1}^{J} X(i, j, k) = \sum_{j=1}^{J} X(i, j, k)$ になるからです。列の合計・串刺しの合計も同じです。
 \end{itemize}
-です。困るのは、途中のマスが $\frac13$ や $0.7$ のような\textbf{分数}になり、整数の表にならないことだけです。
 
-そこで方針はこうなります。
+困るのはただ1つ、たとえば $t = \frac{1}{3}$ のとき、$W_t(i, j, k)$ が $\frac{1}{3}$ や $\frac{5}{3}$ のような\textbf{整数でない分数になること}です。そこで全体の作戦を次のように立てます（図\ref{fig:topdown-path}）：
 
-\begin{idea}[方針]
-この直線を\textbf{ガイド}にして、そのすぐ近くを通る\textbf{整数の表の道}を作る。
-直線上は $0$ 以上なので、近くにいれば少ししか下回らない。そのずれを $-1$ で止める。
+\begin{idea}[全体のトップダウン作戦]
+理想の表 $W_t$（すべてのマスが $0$ 以上！）をガイドラインにする。
+\begin{enumerate}[label=\textbf{段階\arabic*:},nosep,leftmargin=3.5em]
+  \item 時刻 $0 = t_0 < t_1 < \dots < t_M = 1$ をうまく選んで並べ、各時刻 $t_s$ の理想の表 $W_{t_s}$ のすぐ近くに、3種類の合計が $X$ と等しい\textbf{整数の表（中継点）}を作る。理想の表は $0$ 以上なので、ずれを小さく抑えれば中継点の全マスを $-1$ 以上に保てる。
+  \item 隣り合う中継点から次の中継点へ、全マス $-1$ 以上を保ったまま\textbf{基本移動を1回ずつ行って}歩いていく。
+\end{enumerate}
 \end{idea}
 
-画面に斜めの線を引くとき、なめらかな線のすぐ近くのマス（ピクセル）を選んで塗るのと同じ発想です。
-
-\begin{figure}[h]
+\begin{figure}[htb]
 \centering
-\begin{tikzpicture}[x=1.25cm,y=1.25cm]
-  % 帯
-  \fill[green!8] (-0.2,-0.55)--(8.2,1.05)--(8.2,2.15)--(-0.2,0.55)--cycle;
-  \node[green!40!black,font=\small] at (2.0,1.45) {直線に近い帯（命題A）};
-  % 直線
-  \draw[thick,dashed,gray] (0,0)--(8,1.6);
-  \node[gray!60!black,font=\small] at (1.5,-0.55) {点線：理想の道 $(1-t)X+tY$};
-  % 中継点
-  \foreach \x/\y/\n in {0/0/0,2/0.6/1,4/0.65/2,6/1.35/3,8/1.6/4} {
-    \fill[blue] (\x,\y) circle (2.4pt);
+\begin{tikzpicture}[x=1.18cm,y=1.15cm]
+  \fill[blue!5,rounded corners=14pt] (-0.6,-1.15)--(8.6,0.45)--(8.6,2.55)--(-0.6,0.95)--cycle;
+  \draw[blue!45,rounded corners=14pt] (-0.6,-1.15)--(8.6,0.45)--(8.6,2.55)--(-0.6,0.95)--cycle;
+  \node[blue!55!black,font=\small] at (2.5,1.95) {全マスが $-1$ 以上で、3種類の合計が $X$ と等しい範囲};
+
+  \draw[thick,dashed,gray!80!black] (0,0)--(8,1.5);
+  \node[gray!60!black,font=\small] at (2.3,-0.55) {点線：分数の理想の表 $W_t$（全マス $0$ 以上）};
+
+  \draw[orange!85!black,thick] (0,0)--(0.6,0.28)--(1.3,0.12)--(2,0.55)
+    --(2.7,0.82)--(3.3,0.48)--(4,0.62)
+    --(4.6,0.9)--(5.1,0.12)--(5.5,1.05)--(6,1.25)
+    --(6.7,1.42)--(7.3,1.18)--(8,1.5);
+
+  \foreach \x/\y/\lbl in {0/0/$t_0{=}0$, 2/0.55/$t_1$, 4/0.62/$t_2$, 6/1.25/$t_3$, 8/1.5/$t_4{=}1$} {
+    \fill[blue!75!black] (\x,\y) circle (2.5pt);
   }
-  \node[below left] at (0,0) {$X$};
-  \node[above right] at (8,1.6) {$Y$};
-  \node[blue,font=\small,above] at (2,0.65) {中継点（命題B）};
-  % 中継点の間の小さな歩み
-  \draw[orange!80!black,thick] (0,0)--(0.5,0.25)--(1.0,0.1)--(1.5,0.45)--(2,0.6);
-  \draw[orange!80!black,thick] (2,0.6)--(2.5,0.85)--(3.0,0.55)--(3.5,0.8)--(4,0.65);
-  \draw[orange!80!black,thick] (4,0.65)--(4.5,0.95)--(4.9,0.3)--(5.4,1.15)--(6,1.35);
-  \draw[orange!80!black,thick] (6,1.35)--(6.5,1.5)--(7.0,1.25)--(7.5,1.7)--(8,1.6);
-  \draw[red!70!black,-{Stealth}] (6.6,-0.15) node[below,font=\small,align=center]
-     {輪の途中では帯の外へ\\ 出ることもある（命題C）}--(4.95,0.25);
-  \node[orange!80!black,font=\small,align=left,right] at (8.3,0.9) {基本移動の\\ 小さな歩み\\（命題C）};
+  \node[below left,font=\bfseries] at (0,0) {$X$};
+  \node[above right,font=\bfseries] at (8,1.5) {$Y$};
+  \node[blue!75!black,font=\small,above] at (2,0.6) {整数の中継点};
+  \node[orange!85!black,font=\small,align=left,right] at (8.7,1.25) {基本移動1回ずつの\\折れ線の道};
 \end{tikzpicture}
-\caption{証明のイメージ（模式図）。灰色の点線が理想の道、緑の帯は「理想の道からのずれが小さい範囲」、青い点が帯の中に置く整数の表（中継点）、オレンジの折れ線の1本1本が基本移動1回。}
-\label{fig:outline}
+\caption{トップダウン作戦のイメージ図。点線の「理想の表 $W_t$」は全マスが $0$ 以上だが分数になる。そのすぐ近くに整数の表（青い点：中継点）を置き、隣どうしの中継点を基本移動1回ずつの折れ線（オレンジ）でつなぐ。}
+\label{fig:topdown-path}
 \end{figure}
 
-\subsection{やることは2つ、確かめることは3つ}
+この作戦を成功させるには、\textbf{3つの壁}を乗り越える必要があります。その3つの壁と、それを突破する\textbf{アイディア1・2・3}を順番に見ましょう。
 
-この方針を実行するには、図\ref{fig:outline}のように
-\begin{enumerate}[label=\textbf{(\Roman*)}]
-  \item 直線に沿って、整数の表を\textbf{中継点}として並べる。
-  \item となりの中継点どうしを、\textbf{基本移動で1歩ずつ}つなぐ。
-\end{enumerate}
-の2つをすればよく、どちらでも「全マス $-1$ 以上」を守る必要があります。
-そのために確かめることは、次の3つです。
+\subsection{アイディア1：各マスではなく「上からの累積の増減」を切り捨て・切り上げする}
 
-\paragraph{(I) 中継点について。}
-\begin{itemize}
-  \item \textbf{中継点はどう選ぶのか。}\\
-    表のマスを1つずつ丸めるのではなく、次の\textbf{移動量}を丸めます。
-    重ねたシートの束を、上下2つに切り分けることを考えます。
-    シート $\ell$ とシート $\ell+1$ の間を\textbf{切れ目 $\ell$} とよびます。
-    切れ目 $0$ はシート $1$ の上、切れ目 $K$ はシート $K$ の下で、切れ目は $0, 1, \dots, K$ の $K+1$ 個あります。
-
-    \textbf{移動量は、切れ目を1つ選ぶごとに決まる $I \times J$ のマス目1枚です}（図\ref{fig:cut}）。
-    中身は「その切れ目より上のシートを串刺しに合計したものが、$X$ と比べて各位置でいくつ増えたか」です。
-    正確には次のように定義します。
-    \begin{definition}[移動量]\label{def:move}
-    $Z$ を $X$ と同じ大きさの立体の表とし、切れ目 $\ell$ を1つ選ぶ。
-    すべての位置 $(i,j)$ について
-    \[
-      M^Z_\ell(i,j) = \bigl(Z(i,j,1) + \dots + Z(i,j,\ell)\bigr) - \bigl(X(i,j,1) + \dots + X(i,j,\ell)\bigr)
-    \]
-    と決めた $I \times J$ のマス目 $M^Z_\ell$ を、$Z$ の\textbf{切れ目 $\ell$ での移動量}とよぶ。
-    切れ目 $0$ より上には何もないので、すべての $(i,j)$ で $M^Z_0(i,j) = 0$。
-    （$Z$ の周辺和が $X$ と同じである必要はない。）
-    \end{definition}
-    名前の由来は、$Z$ と $X$ の串刺しの合計が同じなら、$M^Z_\ell(i,j)$ は
-    「$X$ から $Z$ に変わるとき、位置 $(i,j)$ で切れ目 $\ell$ の下から上へ移った数の個数」と読めることです（負なら上から下へ）。
-
-    \begin{figure}[h]
-    \centering
-    \begin{tikzpicture}[x=1cm,y=0.55cm]
-      \fill[orange!12] (0,0) rectangle (2.4,-2);
-      \foreach \k in {1,2,3} {
-        \draw (0,-\k*1+1) rectangle (2.4,-\k*1);
-        \node at (1.2,-\k*1+0.5) {\small シート\k};
-      }
-      \foreach \l in {0,1,2,3} {
-        \draw[blue,densely dashed] (-0.3,-\l)--(2.7,-\l);
-        \node[blue,right,font=\small] at (2.75,-\l) {切れ目 \l};
-      }
-      \draw[decorate,decoration={brace,amplitude=4pt}] (-0.4,-2)--(-0.4,0)
-        node[midway,left=6pt,font=\small,align=right] {切れ目 $2$ より上\\（シート $1, 2$）};
-      \node[right,font=\small,align=left] at (4.3,-1.5)
-        {$M^Z_2(i,j) = \bigl(Z(i,j,1) + Z(i,j,2)\bigr)$\\
-         \phantom{$M^Z_2(i,j)$} $\;-\bigl(X(i,j,1) + X(i,j,2)\bigr)$\\[2pt]
-         ＝ 色をつけた部分の位置 $(i,j)$ の合計の、\\
-         \phantom{＝} $X$ からの増え方};
-    \end{tikzpicture}
-    \caption{$K=3$ のときの切れ目と移動量。切れ目 $2$ を選ぶと、上の2枚（色の部分）の合計から移動量 $M^Z_2(i,j)$ が決まる。}
-    \label{fig:cut}
-    \end{figure}
-
-    隣り合う切れ目どうしを引き算すると $M^Z_k(i,j) - M^Z_{k-1}(i,j) = Z(i,j,k) - X(i,j,k)$、つまり
-    \[
-      Z(i,j,k) = X(i,j,k) + M^Z_k(i,j) - M^Z_{k-1}(i,j)
-    \]
-    なので、\textbf{すべての切れ目での移動量が分かれば表 $Z$ は1つに決まります}。
-    そこで、表を直接作るかわりに移動量を決めることにします。
-    理想の道の表 $(1-t)X + tY$ の移動量は、計算すると $Y$ の移動量のちょうど $t$ 倍です。
-    これは一般に分数なので、各マスを切り捨てか切り上げにした整数の移動量を選び、それから決まる表を\textbf{中継点}とします
-    （行和・列和についての条件も付けます。正確な定義は \S\ref{sec:proof}）。
-
-    \smallskip
-    \textbf{例.} 位置を1つだけ見て、シートが3枚（$K=3$）の場合を考えます。
-    \begin{center}\small
-    \begin{tabular}{l|ccc|cc}
-      & シート1 & シート2 & シート3 & $M_1(i,j)$ & $M_2(i,j)$ \\ \hline
-      $X$ & $2$ & $0$ & $1$ & $0$ & $0$ \\
-      $Y$ & $0$ & $1$ & $2$ & $-2$ & $-1$ \\
-      理想の道（$t=\frac12$） & $1$ & $\frac12$ & $\frac32$ & $-1$ & $-\frac12$ \\ \hline
-      中継点の候補その1 & $1$ & $0$ & $2$ & $-1$ & $-1$ \\
-      中継点の候補その2 & $1$ & $1$ & $1$ & $-1$ & $0$
-    \end{tabular}
-    \end{center}
-    右の2列は、その行の表のこの位置 $(i,j)$ での移動量です。
-    理想の道の移動量は $Y$ の移動量の $\frac12$ 倍で、$M_2(i,j) = -\frac12$ が分数です。
-    これを切り捨てた $-1$ か切り上げた $0$ を選び、$Z(i,j,k) = X(i,j,k) + M_k(i,j) - M_{k-1}(i,j)$ で表に戻すと、2つの候補になります。
-    どちらも整数で、理想の道 $1, \frac12, \frac32$ に近い表です。
-    （この例は1つの位置だけを見ているので、行和・列和の条件は考えていません。
-    実際の表では、ほかの位置と合わせて、移動量の各マス目が行和・列和ゼロになるように丸めます。正確な条件は \S\ref{sec:proof} の定義\ref{def:valid}です。）
-
-    \begin{idea}[なぜ移動量を使うのか]
-    表のマス $Z(i,j,k)$ のかわりに移動量 $M^Z_\ell(i,j)$ で表を表すと、証明に必要な次の4つがそろって簡単になります。
-    \begin{enumerate}[label=\textbf{(\arabic*)},leftmargin=2em]
-      \item \textbf{周辺和の条件が切れ目ごとに分かれる。}
-        $Z$ の周辺和が $X$ と同じことは、「各切れ目で $M^Z_\ell$ が行和・列和ゼロ」かつ「すべての $(i,j)$ で $M^Z_K(i,j) = 0$」と同じです（補題\ref{lem:margins}）。
-        だから、行和・列和ゼロのまま丸める補題\ref{lem:rounding}を切れ目ごとに使うだけで、周辺和は自動的に保たれます。
-        表のマスを直接丸めると、行・列・串刺しの3種類の合計を同時に守る必要があり、難しくなります。
-      \item \textbf{理想の道がただの $t$ 倍になる。}
-        理想の表の移動量は $tP_\ell(i,j)$ です（\S\ref{sec:proof}）。
-        そのため、各マスを丸めてよい範囲（$tP_\ell(i,j)$ の切り捨て以上・切り上げ以下）や、区切りの時刻 $t = n/|p|$ が簡単に書けます。
-      \item \textbf{誤差が積み重ならない。}
-        連続したシート $a$〜$b$ の合計 $\sum_{k=a}^{b} Z(i,j,k)$ が $X$ と比べていくつ増えたかは、
-        移動量で書くと $M^Z_b(i,j) - M^Z_{a-1}(i,j)$ という2つの値の差になります。
-        だから誤差は両端の2つだけで、何枚たしても $-2$ より大きく、「各シート $\ge -1$」と「隣り合う2枚の合計 $\ge -1$」が同時に言えます（命題A）。
-        表のマスを1枚ずつ丸めると、たす枚数だけ誤差がたまります。
-      \item \textbf{基本移動が1つの切れ目の変化になる。}
-        切れ目 $\ell$ の移動量に輪 $C$ をたすと、表は $Z(i,j,\ell)$ に $+C(i,j)$、$Z(i,j,\ell+1)$ に $-C(i,j)$ が加わるだけで、ほかは変わりません。
-        長さ $4$ の輪ならちょうど1回の基本移動です。
-        だから、となりの中継点の差を切れ目ごとの $-1, 0, 1$ のマス目として扱い、輪に分けられます（命題C）。
-    \end{enumerate}
-    \end{idea}
-  \item \textbf{命題A：中継点は安全か。隣り合う2枚の合計はどうか。}\\
-    移動量（シート $1$ から $\ell$ までの合計についての量）を丸めているので、誤差が積み重ならず、中継点は安全（全マスが $-1$ 以上）になります。
-    さらにおまけとして、\textbf{隣り合う2枚のシートの合計も $-1$ 以上}になります。このおまけが (II) で決め手になります。
-  \item \textbf{命題B：中継点はいつも存在するか。両端はどうなるか。どこで区切ればよいか。}\\
-    行和・列和を保ったまま丸める方法がいつでもあるので（\textbf{存在}）、どの時刻にも中継点があります。
-    時刻 $0$ と $1$ の中継点はそれぞれ $X$ と $Y$ そのものです。
-    さらに、切り捨て・切り上げの値が変わる有限個の時刻で区切ると、となりの中継点どうしは、
-    \textbf{両方とも、区間の真ん中の時刻の中継点にもなっています}（同じ移動量が、真ん中の時刻でも切り捨てか切り上げになっている）。
+まず、分数を近くの整数に変えるための言葉を定義します。
+実数 $x$ に対して、
+\begin{itemize}[nosep]
+  \item $x$ 以下で最大の整数を $\floor{x}$ と書き、$x$ の\textbf{切り捨て}とよびます。
+  \item $x$ 以上で最小の整数を $\ceil{x}$ と書き、$x$ の\textbf{切り上げ}とよびます。
 \end{itemize}
+たとえば $\floor{1.4} = 1,\ \ceil{1.4} = 2$ です。負の数では数直線の左側が小さい方なので、$\floor{-0.4} = -1,\ \ceil{-0.4} = 0$ となることに注意してください。また $x = 2$ のように $x$ 自身が整数のときは $\floor{2} = \ceil{2} = 2$ です。どちらの場合も、整数 $q$ が $\floor{x} \le q \le \ceil{x}$ を満たせば、$q$ と $x$ の差は必ず $1$ 未満（$-1 < q - x < 1$）になります。以下では、数 $x$ に対して $\floor{x} \le q \le \ceil{x}$ を満たす整数 $q$（つまり $x$ の切り捨てか切り上げ）を選ぶことを「\textbf{$x$ を整数に丸める}」とよびます。
 
-\paragraph{(II) となりの中継点をつなぐことについて。}
-\begin{itemize}
-  \item \textbf{命題C：同じ時刻の2つの中継点は、安全な基本移動の列でつなげるか。}\\
-    2つの中継点の移動量の差を、いくつかの\textbf{輪}に分けます。
-    輪とは、マスを縦・横交互にたどって元に戻る道の上に $+1, -1$ を交互に置いたマス目です（\S\ref{sec:cycle}で定義）。
-    切れ目 $\ell$ での移動量に輪 $C$ をたす（すべての $(i,j)$ で $C(i,j)$ をたす）と、
-    表は $Z(i,j,\ell)$ に $+C(i,j)$、$Z(i,j,\ell+1)$ に $-C(i,j)$ を加えたものに変わります（ほかのシートは変わらない）。
-    長さ $4$ の輪なら、これはちょうど1回の基本移動です。
-    長い輪は、輪の上にない1マス（\textbf{弦}とよぶ。\S\ref{sec:chord}）を使って2つの短い輪に分けます。
-    このとき弦のマスの値が一時的に $1$ 減り、途中の表がどの時刻の中継点にもなっていないことがあります（図\ref{fig:outline}の赤い矢印）。それでも表は安全なままにできます。
-    ここで (I) のおまけ「隣り合う2枚の合計 $\ge -1$」が効きます。
-    2枚のうち少なくとも一方は弦のマスで $0$ 以上なので、そちらの値を減らせば $-1$ で止まります。
+\paragraph{素朴な方法の失敗（なぜシート1枚ずつ丸めるとダメなのか）。}
+理想の表の各マス $W_t(i, j, k)$ を、そのまま1マスずつ丸めて整数の表 $Z(i, j, k)$ にしようとすると、2つの理由で行き詰まります：
+\begin{enumerate}[nosep]
+  \item \textbf{3種類の合計が崩れる：} 行の合計・列の合計・串刺しの合計という3方向の合計を同時に崩さないように、全シートのマスを一斉に切り捨て・切り上げするのは大変です。
+  \item \textbf{シートを足すと誤差が積み重なる：} あとで基本移動に分解するとき（アイディア3）、実は1つのマスが $Z(i, j, k) \ge -1$ であるだけでなく、\textbf{隣り合う2枚のシートの同じ位置の和も $Z(i, j, k) + Z(i, j, k+1) \ge -1$ になっていること}が必要になります。ところがシート $k$ とシート $k+1$ を別々に丸めると、シート $k$ で理想の表より $0.9$ 小さくなり、シート $k+1$ でも理想の表より $0.9$ 小さくなったとき、2枚の合計は理想の表より $1.8$ も小さくなって $-2$ に落ちてしまうかもしれません。
+\end{enumerate}
+
+この「誤差の積み重なり」を一発で消すトリックがあります。まず1列の5個の数で見てみましょう：
+\[
+  0.4,\quad 0.4,\quad 0.4,\quad 0.4,\quad 0.4 \qquad\text{（5個の合計は $2.0$）}
+\]
+この5個をそれぞれ別々に四捨五入（あるいは切り捨て）すると $0, 0, 0, 0, 0$ になり、5個の合計は $0$ になって本当の合計 $2.0$ から大きくずれてしまいます。
+ところが、\textbf{先に「左端からの累積和（そこまでの合計）」を作ってから整数にし、隣どうしの引き算で元の場所の数に戻す}とどうなるでしょうか（図\ref{fig:cum-trick}）：
+\begin{itemize}[nosep]
+  \item 本当の累積和：$0.4,\ \ 0.8,\ \ 1.2,\ \ 1.6,\ \ 2.0$（0個目の累積和は $0$ とする）。
+  \item 累積和を切り捨てまたは切り上げした整数：$0,\ \ 1,\ \ 1,\ \ 2,\ \ 2$（それぞれ誤差は $1$ 未満！）。
+  \item 隣どうしの引き算（今回 $-$ 前回）で戻した5個の数：
+        $0 - 0 = 0$,\ \ $1 - 0 = 1$,\ \ $1 - 1 = 0$,\ \ $2 - 1 = 1$,\ \ $2 - 2 = 0$。
 \end{itemize}
+戻した列 $0, 1, 0, 1, 0$ は、全体の合計がぴったり $2$ になるだけでなく、\textbf{どこからどこまでの連続した区間を足しても、途中の数が打ち消し合って「区間の右端の誤差 $-$ 区間の左端の1つ手前の誤差」しか残らない}ため、何個足しても誤差が絶対に積み重ならないのです！
 
-この3つが言えれば、主定理はすぐに出ます。
-B で中継点を並べ、となりどうしを C でつなげばよいからです。
-次の\S\ref{sec:proof}で、中継点を正確に定義して3つの命題を述べ、\textbf{先に主定理を証明}します。
-そのあとの節で、命題A・B・C を順に証明します（図\ref{fig:tree}）。
-
-%======================================================================
-\section{準備：記号と小さな約束}
-%======================================================================
-
-\begin{itemize}
-  \item \textbf{マス目の書き方}：$I \times J$ のマス目 $A$ の位置 $(i,j)$ の数を $A(i,j)$ と書きます。
-    マス目についての式は、いつも位置 $(i,j)$ を付けて書きます。
-    立体の表 $Z$ の、シート $k$ の位置 $(i,j)$ の数は $Z(i,j,k)$ です。
-  \item \textbf{マス目の名前}：マス目 $A, B$ と数 $t$ について、各マスが $A(i,j)+B(i,j)$ のマス目を $A+B$、
-    $A(i,j)-B(i,j)$ のマス目を $A-B$、$tA(i,j)$ のマス目を $tA$ とよびます（名前として使うだけで、式では各マスを書きます）。
-  \item \textbf{行和・列和ゼロ}：マス目 $A$ が、すべての行 $i$ で $\sum_{j} A(i,j) = 0$、すべての列 $j$ で $\sum_{i} A(i,j) = 0$ を満たすことをこうよびます。
-  \item \textbf{切り捨て・切り上げ}：数 $x$ について、$\floor{x}$ は $x$ 以下で最大の整数（切り捨て）、
-        $\ceil{x}$ は $x$ 以上で最小の整数（切り上げ）です。
-        たとえば $\floor{1.3}=1$、$\ceil{1.3}=2$、$\floor{-0.5}=-1$、$\ceil{-0.5}=0$、$\floor{2}=\ceil{2}=2$。
-\end{itemize}
-
-\begin{lemma}[丸めの誤差は $1$ 未満]\label{lem:box}
-整数 $q$ が $\floor{x} \le q \le \ceil{x}$ を満たすなら、$q$ と $x$ の差は $1$ 未満である。
-\end{lemma}
-\begin{proof}
-$x$ が整数なら $\floor{x}=\ceil{x}=x$ なので $q=x$ で、差は $0$。
-$x$ が整数でないなら $\floor{x} < x < \ceil{x} = \floor{x}+1$ で、$q$ は $\floor{x}$ か $\floor{x}+1$ のどちらか。
-どちらにしても $q$ と $x$ は、長さ $1$ の区間 $[\floor{x}, \floor{x}+1]$ の中にあり、しかも $x$ は端点ではないので、差は $1$ 未満。
-\end{proof}
-
-%======================================================================
-\section{中継点の定義と、証明の骨組み}\label{sec:proof}
-%======================================================================
-
-この節では、まず「中継点」を正確に定義し、主定理を3つの命題 A・B・C に分けます。
-そして\textbf{3つの命題が正しいと認めて、先に主定理を証明}します。
-各命題の証明は、そのあとの節（\S\ref{sec:round}〜\S\ref{sec:walk}）で1つずつ行います。
-以下、定理\ref{thm:main}の $X, Y$ を固定します。
-
-\subsection{移動量と、$Y$ の移動量}
-
-移動量（定義\ref{def:move}）について、次の3つを使います。
-1つ目は「移動量の並びを決めれば表が1つ作れる」こと、2つ目は周辺和と移動量の関係、3つ目は $Y$ の移動量の性質です。
-
-\begin{lemma}[移動量から表を作る]\label{lem:fromQ}
-整数のマス目の並び $Q = (Q_0, Q_1, \dots, Q_K)$ で、すべての $(i,j)$ で $Q_0(i,j) = 0$ であるものに対し、立体の表 $Z$ を
-\[
-  Z(i,j,k) = X(i,j,k) + Q_k(i,j) - Q_{k-1}(i,j) \qquad (\text{すべての } (i,j) \text{ と } k = 1, \dots, K)
-\]
-で決めると、$Z$ の移動量はちょうど $Q$ である：すべての $(i,j)$ と $\ell = 0, \dots, K$ で $M^Z_\ell(i,j) = Q_\ell(i,j)$。
-\end{lemma}
-\begin{proof}
-位置 $(i,j)$ を1つ決めて、シート $1$ から $\ell$ までたすと
-\[
-  \sum_{k=1}^{\ell} Z(i,j,k) = \sum_{k=1}^{\ell} X(i,j,k) + \bigl(Q_1(i,j) - Q_0(i,j)\bigr) + \bigl(Q_2(i,j) - Q_1(i,j)\bigr) + \dots + \bigl(Q_\ell(i,j) - Q_{\ell-1}(i,j)\bigr)
-\]
-で、かっこの中は打ち消し合って $Q_\ell(i,j) - Q_0(i,j) = Q_\ell(i,j)$ だけが残ります。よって $M^Z_\ell(i,j) = Q_\ell(i,j)$。
-\end{proof}
-
-\begin{lemma}[周辺和と移動量]\label{lem:margins}
-$Z$ を $X$ と同じ大きさの立体の表とする。$Z$ の周辺和が $X$ と等しいことは、次の2つが成り立つことと同じである。
-\begin{enumerate}[label=(\alph*)]
-  \item すべての切れ目 $\ell$ で、移動量 $M^Z_\ell$ は行和・列和ゼロ。
-  \item すべての $(i,j)$ で $M^Z_K(i,j) = 0$。
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-行の合計について：$\sum_j M^Z_\ell(i,j) = \sum_{k=1}^{\ell}\bigl(\sum_j Z(i,j,k) - \sum_j X(i,j,k)\bigr)$ です。
-(A) が成り立てば右辺の各かっこが $0$ なので、左辺は $0$。
-逆に、すべての $\ell$ で左辺が $0$ なら、$\ell$ と $\ell-1$ の式を引き算して $\sum_j Z(i,j,\ell) = \sum_j X(i,j,\ell)$、つまり (A)。
-列の合計と (B) についても同じです。
-最後に $M^Z_K(i,j) = \sum_{k=1}^{K} Z(i,j,k) - \sum_{k=1}^{K} X(i,j,k)$ なので、(b) は (C) そのものです。
-\end{proof}
-
-$Y$ の切れ目 $\ell$ での移動量を $P_\ell(i,j) = M^Y_\ell(i,j)$ と書きます。シートごとの差 $D_k(i,j) = Y(i,j,k) - X(i,j,k)$ を使うと
-\[
-  P_0(i,j) = 0, \qquad P_\ell(i,j) = D_1(i,j) + D_2(i,j) + \dots + D_\ell(i,j) \quad (\ell = 1,\dots,K)
-\]
-です。$P_\ell(i,j)$ は「位置 $(i,j)$ で、シート $1$ から $\ell$ までの合計が、$Y$ では $X$ よりいくつ多いか」です。
-
-\begin{lemma}\label{lem:P}
-各 $P_\ell$ は整数のマス目で、行和・列和ゼロである。さらにすべての $(i,j)$ で $P_0(i,j) = P_K(i,j) = 0$。
-\end{lemma}
-\begin{proof}
-$Y$ の周辺和は $X$ と等しいので、補題\ref{lem:margins}を $Z = Y$ に使えばよい。
-\end{proof}
-
-\subsection{中継点＝移動量を丸めた表}
-
-時刻 $t$ の理想の表 $W$、つまり $W(i,j,k) = (1-t)X(i,j,k) + tY(i,j,k)$ の移動量は
-\[
-  M^W_\ell(i,j) = \sum_{k=1}^{\ell}\bigl((1-t)X(i,j,k) + tY(i,j,k) - X(i,j,k)\bigr) = t\sum_{k=1}^{\ell} D_k(i,j) = tP_\ell(i,j)
-\]
-です。これは一般に分数なので、各マスを切り捨てか切り上げにした整数の移動量 $Q_\ell(i,j)$ を選び、
-補題\ref{lem:fromQ}の式で表に戻したものを中継点とします。
-
-\begin{definition}[時刻 $t$ の正しい丸め・中継点]\label{def:valid}
-$0 \le t \le 1$ とする。整数のマス目の並び $Q = (Q_0, Q_1, \dots, Q_K)$ が次を満たすとき、
-\textbf{時刻 $t$ の正しい丸め}とよぶ。
-\begin{enumerate}[label=(\roman*)]
-  \item すべての $(i,j)$ で $Q_0(i,j) = Q_K(i,j) = 0$。
-  \item 各 $Q_\ell$ は行和・列和ゼロ。
-  \item 各 $\ell$ と各マス $(i,j)$ で $\floor{tP_\ell(i,j)} \le Q_\ell(i,j) \le \ceil{tP_\ell(i,j)}$。
-\end{enumerate}
-正しい丸め $Q$ から、立体の表 $Z = Z[Q]$ を
-\[
-  Z(i,j,k) = X(i,j,k) + Q_k(i,j) - Q_{k-1}(i,j) \qquad (\text{すべての } (i,j) \text{ と } k = 1, \dots, K)
-\]
-で作り、これを\textbf{時刻 $t$ の中継点}とよぶ。補題\ref{lem:fromQ}より、$Z[Q]$ の移動量は $Q$ である。
-\end{definition}
-
-条件 (iii) の範囲 $[\floor{tP_\ell(i,j)},\ \ceil{tP_\ell(i,j)}]$ を、そのマスの\textbf{箱}とよびます。箱の幅は $1$ 以下です。
-条件 (ii) と (i) の $Q_K(i,j) = 0$ は、補題\ref{lem:margins}の (a)(b) そのものなので、中継点の周辺和は自動的に $X$ と同じになります。
-もしすべての $(i,j)$ で $Q_\ell(i,j)$ を丸めずに $tP_\ell(i,j)$ そのものにすると、表はちょうど理想の表 $W$ になります。
-つまり中継点は「理想の表の移動量を、整数に丸めて作った表」です。
-
-\subsection{3つの命題}
-
-\begin{summary}[命題A（中継点は安全で、隣り合う2枚の合計も $-1$ 以上）]
-$Q$ が時刻 $t$ の正しい丸めなら、中継点 $Z = Z[Q]$ は整数の表で、周辺和は $X$ と等しく、すべての $(i,j)$ について
-\[
-  Z(i,j,k) \ge -1 \ \ (1 \le k \le K), \qquad Z(i,j,k) + Z(i,j,k+1) \ge -1 \ \ (1 \le k \le K-1).
-\]
-（証明は \S\ref{sec:round}、補題\ref{lem:safe}。）
-\end{summary}
-
-\begin{summary}[命題B（中継点の存在・両端・区切り）]
-\begin{enumerate}[label=(B\arabic*)]
-  \item \textbf{存在}：どの時刻 $t$ にも、正しい丸めが少なくとも1つある。
-  \item \textbf{両端}：時刻 $0$ の正しい丸めは「すべての $\ell, i, j$ で $Q_\ell(i,j) = 0$」のものだけで、その中継点は $X$。
-        時刻 $1$ の正しい丸めは「すべての $\ell, i, j$ で $Q_\ell(i,j) = P_\ell(i,j)$」のものだけで、その中継点は $Y$。
-  \item \textbf{区切り}：有限個の時刻 $0 = t_0 < t_1 < \dots < t_M = 1$ があって、
-        どの $s$ についても、時刻 $t_s$ の正しい丸めと時刻 $t_{s+1}$ の正しい丸めは、
-        \textbf{どれを選んでも}、真ん中の時刻 $t^* = \frac12(t_s+t_{s+1})$ でも正しい丸めになっている。
-\end{enumerate}
-（証明は \S\ref{sec:time}。）
-\end{summary}
-
-\begin{summary}[命題C（同じ時刻で正しい2つの中継点は、歩いてつなげる）]
-$Q$ と $Q'$ がどちらも\textbf{同じ}時刻 $t^*$ の正しい丸めなら、
-中継点 $Z[Q]$ から $Z[Q']$ へ、安全な基本移動の有限列で行ける（途中のすべての表で全マスが $-1$ 以上）。
-（証明は \S\ref{sec:walk}。命題A を使う。）
-\end{summary}
-
-\subsection{3つの命題から主定理を証明する}
-
-\begin{proof}[定理\ref{thm:main}の証明（命題A・B・Cを認めて）]
-\textbf{中継点の選び方。}
-命題B3 の時刻 $t_0 < \dots < t_M$ をとります。各 $t_s$ で、命題B1 により正しい丸めが存在するので、
-1つ選んで $Q^{(s)}$ とします（どれを選んでもかまいません）。
-命題B2 より、両端は自動的に $Q^{(0)}_\ell(i,j) = 0$、$Q^{(M)}_\ell(i,j) = P_\ell(i,j)$（すべての $\ell,i,j$）で、中継点は $Z[Q^{(0)}] = X$、$Z[Q^{(M)}] = Y$ です。
-
-\textbf{となりの中継点をつなぐ。}
-各 $s$ について、命題B3 より $Q^{(s)}$ と $Q^{(s+1)}$ はどちらも時刻 $t^* = \frac12(t_s+t_{s+1})$ の正しい丸めです。
-よって命題C より、$Z[Q^{(s)}]$ から $Z[Q^{(s+1)}]$ へ、全途中表が $-1$ 以上のまま基本移動で行けます。
-
-\textbf{つなげる。}
-$s = 0, 1, \dots, M-1$ の道を順につなげると、$X = Z[Q^{(0)}]$ から $Y = Z[Q^{(M)}]$ への道になります。
-$M$ は有限で、それぞれの道も有限なので、全体も有限回の基本移動です。
-\end{proof}
-
-\begin{idea}[中継点は実際に計算できる]
-区切りの時刻は $P_\ell(i,j)$ の値から決まる有限個の分数で、
-各時刻の正しい丸めは、補題\ref{lem:rounding}の証明の手順（輪に沿って押し出す）でそのまま計算できます。
-命題C の証明も、輪を見つけて弦で切る具体的な手順です。
-したがってこの証明は、$X$ から $Y$ への道を\textbf{実際に作る方法}になっています。
-\end{idea}
-
-\begin{figure}[h]
+\begin{figure}[htb]
 \centering
-\begin{tikzpicture}[box/.style={draw,rounded corners,align=center,fill=blue!4,
-  minimum width=2.9cm,minimum height=1.0cm,font=\small},
-  top/.style={box,fill=orange!12,minimum width=7cm}]
-  \node[top] (g) at (-1.0,0) {主定理（\S\ref{sec:proof}）};
-  \node[box,fill=green!8] (b) at (-5.3,-1.6) {命題B：中継点の\\存在・両端・区切り\\（\S\ref{sec:time}）};
-  \node[box,fill=green!8] (c) at (1.7,-1.6) {命題C：\\つなげる\\（\S\ref{sec:walk}）};
-  \node[box] (r) at (-5.6,-3.5) {行和・列和を\\保つ丸め\\（補題\ref{lem:rounding}）};
-  \node[box,fill=green!8] (a) at (-1.6,-3.5) {命題A：中継点は安全，\\2枚の合計も $\ge -1$\\（\S\ref{sec:round}）};
-  \node[box] (cy) at (2.1,-3.5) {差を\\輪に分ける\\（\S\ref{sec:cycle}）};
-  \node[box] (ch) at (5.4,-3.5) {輪を\\弦で切る\\（\S\ref{sec:chord}）};
-  \draw[-{Stealth}] (b)--(g); \draw[-{Stealth}] (c)--(g);
-  \draw[-{Stealth}] (r)--(b);
-  \draw[-{Stealth}] (a)--(c); \draw[-{Stealth}] (cy)--(c); \draw[-{Stealth}] (ch)--(c);
-\end{tikzpicture}
-\caption{証明の組み立て（矢印は「使われる」）。主定理は命題B・Cから、命題Cは命題Aと2つの補題から従う。}
-\label{fig:tree}
-\end{figure}
-
-%======================================================================
-\section{命題Aの証明：中継点は安全で、隣り合う2枚の合計も $-1$ 以上}\label{sec:round}
-%======================================================================
-
-\subsection{なぜ「移動量」を丸めるのか（1列の数で考える）}
-
-$0.4$ が5つ並んでいるとします：$0.4,\ 0.4,\ 0.4,\ 0.4,\ 0.4$（合計 $2$）。
-これを整数に丸めたいとき、
-
-\begin{itemize}
-  \item 1つずつ四捨五入すると $0,0,0,0,0$ で、合計が $0$ になってしまいます。ずれが積み重なるからです。
-  \item 先に\textbf{累積和}（はじめからの合計）$0.4,\ 0.8,\ 1.2,\ 1.6,\ 2.0$ を作り、それを丸めて $0,1,1,2,2$ とし、
-        となりどうしの差をとると $0,1,0,1,0$。合計はぴったり $2$ です。
-\end{itemize}
-
-後者の方法では、\textbf{どの連続した区間の合計も、本当の合計とのずれが $2$ 未満}です。
-区間の合計は「区間の終わりの累積和 $-$ 区間の始まりの直前の累積和」なので、
-ずれは「丸めの誤差2つの差」になり、各誤差は $1$ 未満だからです（途中の誤差は打ち消し合って消えます）。
-中継点の定義で、表のマスではなく移動量 $Q_\ell(i,j)$（シート $1$ から $\ell$ までの累積の量）を丸めたのは、この打ち消し合いを使うためです。
-
-\begin{figure}[h]
-\centering
-\begin{tikzpicture}[x=1.4cm,y=1.1cm]
-  \draw[-{Stealth}] (0,0)--(5.5,0) node[right]{\small 番号};
-  \draw[-{Stealth}] (0,0)--(0,2.5) node[above]{\small 累積和};
-  \foreach \y in {1,2} \draw[gray!40] (0,\y)--(5.3,\y) node[right,black]{\small $\y$};
-  \draw[thick,blue] (0,0)--(1,0.4)--(2,0.8)--(3,1.2)--(4,1.6)--(5,2.0);
-  \draw[thick,red,densely dashed] (0,0)--(1,0)--(2,1)--(3,1)--(4,2)--(5,2);
-  \foreach \x/\a/\b in {1/0.4/0,2/0.8/1,3/1.2/1,4/1.6/2,5/2.0/2} {
-    \fill[blue] (\x,\a) circle (1.6pt); \fill[red] (\x,\b) circle (1.6pt);
-    \node[below] at (\x,0) {\small $\x$};
+\begin{tikzpicture}[x=1.45cm,y=1.05cm]
+  \draw[-{Stealth}] (0,0)--(5.5,0) node[right]{\small 何番目まで足したか（$\ell$）};
+  \draw[-{Stealth}] (0,0)--(0,2.45) node[above]{\small 左端からの累積和};
+  \foreach \y in {1,2} \draw[gray!35] (0,\y)--(5.3,\y) node[right,black]{\small $\y$};
+  \draw[thick,blue!75!black] (0,0)--(1,0.4)--(2,0.8)--(3,1.2)--(4,1.6)--(5,2.0);
+  \draw[thick,red!75!black,densely dashed] (0,0)--(1,0)--(2,1)--(3,1)--(4,2)--(5,2);
+  \foreach \x/\a/\b in {0/0/0, 1/0.4/0, 2/0.8/1, 3/1.2/1, 4/1.6/2, 5/2.0/2} {
+    \fill[blue!75!black] (\x,\a) circle (1.8pt);
+    \fill[red!75!black] (\x,\b) circle (1.8pt);
+    \node[below] at (\x,-0.03) {\small $\x$};
   }
-  \node[blue,right] at (5.6,1.6) {\small 本当の累積和};
-  \node[red,right] at (5.6,1.2) {\small 丸めた累積和};
+  \node[blue!75!black,right,font=\small] at (5.6,1.85) {青：本当の累積和（分数）};
+  \node[red!75!black,right,font=\small] at (5.6,1.3) {赤：切り捨て・切り上げした整数};
 \end{tikzpicture}
-\caption{累積和を丸めると、赤と青の差（誤差）はいつも $1$ 未満のまま。ずれが積み重ならない。}
+\caption{累積和を整数にしてから隣どうしの差をとると、途中の誤差がすべて打ち消し合うため、何個連続して足しても誤差は両端の2箇所分（合計で絶対値 $2$ 未満）にしかならない。}
+\label{fig:cum-trick}
 \end{figure}
 
-\subsection{証明}
+\paragraph{立体の数表への当てはめ。}
+この累積和のトリックを、シートを重ねる方向（上から下へ、$k = 1, 2, \dots, K$）に使います！
+重ねた $K$ 枚のシートの間にある区切りを、上から順に\textbf{切れ目 $0$、切れ目 $1$、$\dots$、切れ目 $K$} とよびます（切れ目 $0$ はシート $1$ のさらに上、切れ目 $\ell$ はシート $\ell$ とシート $\ell+1$ の間、切れ目 $K$ は一番下のシート $K$ のさらに下です；図\ref{fig:cuts-3d}）。
 
-\begin{lemma}[命題A]\label{lem:safe}
-$Q$ を時刻 $t$ の正しい丸めとし、$Z = Z[Q]$ とする。このとき
-\begin{enumerate}[label=(\arabic*)]
-  \item $Z$ は整数の立体の表で、周辺和は $X$ と等しい。
-  \item どんな $1 \le a \le b \le K$ とどんな $(i,j)$ についても、連続したシートの合計
-        $Z(i,j,a) + Z(i,j,a+1) + \dots + Z(i,j,b)$ は $-1$ 以上である。
-\end{enumerate}
-特に（$b=a$ と $b=a+1$ の場合）、$Z(i,j,k) \ge -1$ と $Z(i,j,k) + Z(i,j,k+1) \ge -1$ が同時に成り立つ。
-\end{lemma}
+各切れ目 $\ell \in \{0, 1, \dots, K\}$ と各位置 $(i, j)$（$1 \le i \le I,\ 1 \le j \le J$）について、目標の表 $Y$ がシート $1$ からシート $\ell$ までの合計で出発の表 $X$ よりどれだけ増えたかを表す整数を $P_\ell(i, j)$ と書きます：
+\begin{equation}\label{eq:P-def}
+  P_\ell(i, j) \;=\; \sum_{k=1}^{\ell} \bigl(Y(i, j, k) - X(i, j, k)\bigr).
+\end{equation}
+\begin{itemize}[nosep]
+  \item $\ell = 0$ のときは足す項が $0$ 個なので、すべての位置 $(i, j)$ で $P_0(i, j) = 0$ です。
+  \item $\ell = K$ のときは全シートの串刺しの合計の差になり、$X$ と $Y$ は串刺しの合計 (C) が等しいので、すべての位置 $(i, j)$ で $P_K(i, j) = 0$ です。
+  \item さらに $X$ と $Y$ は各シートの行の合計 (A)・列の合計 (B) も等しいので、どの切れ目 $\ell$ でも、$P_\ell(i, j)$ を横に足した合計は $\sum_{j=1}^{J} P_\ell(i, j) = 0$、縦に足した合計も $\sum_{i=1}^{I} P_\ell(i, j) = 0$ になります。
+\end{itemize}
 
-\begin{proof}
-(1) $Z(i,j,k)$ は整数の和と差なので整数。
-$Z$ の移動量は $Q$ なので（補題\ref{lem:fromQ}）、条件 (i)(ii) と補題\ref{lem:margins}より、周辺和は $X$ と等しい。
-
-(2) 位置 $(i,j)$ を1つ決めます。補題\ref{lem:fromQ}と同じ打ち消し合いで
-\[
-  \sum_{k=a}^{b} Z(i,j,k) = \sum_{k=a}^{b} X(i,j,k) + Q_b(i,j) - Q_{a-1}(i,j).
-\]
-一方、$\sum_{k=a}^{b} D_k(i,j) = P_b(i,j) - P_{a-1}(i,j)$ なので、理想の道の同じ部分の合計は
-\[
-  \sum_{k=a}^{b}\bigl((1-t)X(i,j,k) + tY(i,j,k)\bigr) = \sum_{k=a}^{b} X(i,j,k) + t\bigl(P_b(i,j) - P_{a-1}(i,j)\bigr).
-\]
-2つの式を引き算して整理すると、
-\begin{align*}
-  \sum_{k=a}^{b} Z(i,j,k)
-  = {}& \underbrace{\sum_{k=a}^{b}\bigl((1-t)X(i,j,k) + tY(i,j,k)\bigr)}_{\text{(ア) 理想の道}} \\
-  & + \underbrace{\bigl(Q_b(i,j) - tP_b(i,j)\bigr)}_{\text{(イ) 誤差}}
-  - \underbrace{\bigl(Q_{a-1}(i,j) - tP_{a-1}(i,j)\bigr)}_{\text{(ウ) 誤差}}.
-\end{align*}
-(ア) は $0$ 以上の数 $X(i,j,k), Y(i,j,k)$ に $0$ 以上の数 $1-t, t$ をかけてたしたものなので $0$ 以上。
-(イ) と (ウ) は、補題\ref{lem:box}と正しい丸めの条件 (iii) から、どちらも $-1$ より大きく $1$ より小さい。
-よって右辺は $0 + (-1\text{より大}) - (1\text{より小}) > -2$ です。
-左辺は整数なので、$-2$ より大きい整数、つまり $-1$ 以上です。
-\end{proof}
-
-\begin{remark}
-もしシートごとにばらばらに丸めると、(2) の連続した合計で誤差が積み重なり、$-1$ 以上は保証できません。
-「移動量を丸める」ことで、どんなに長い区間でも誤差は両端の2つだけになるのです。
-\end{remark}
-
-%======================================================================
-\section{命題Bの証明：中継点の存在・両端・区切り}\label{sec:time}
-%======================================================================
-
-\subsection{存在（B1）：行和・列和を保ったまま丸められる}
-
-時刻 $t$ の正しい丸めを作るには、各 $\ell = 1, \dots, K-1$ で、
-各マスが $tP_\ell(i,j)$ のマス目（補題\ref{lem:P}より行和・列和ゼロ）を、行和・列和ゼロのまま各マスを箱の中の整数に丸めればよい
-（$\ell = 0, K$ では $tP_\ell(i,j) = 0$ なので $Q_\ell(i,j) = 0$ でよい）。
-$\ell$ ごとの条件は別々なので、次の補題を各 $\ell$ に使えば (B1) が従います。
-
-\begin{lemma}[行和・列和を保つ丸め]\label{lem:rounding}
-$R$ は各マスに分数（有理数）が書かれたマス目で、行和・列和ゼロとする。
-このとき、すべてのマスで $\floor{R(i,j)} \le Q(i,j) \le \ceil{R(i,j)}$ を満たし、
-行和・列和ゼロである、整数のマス目 $Q$ が存在する。
-\end{lemma}
-
-\begin{proof}
-整数でないマスを「はみだしマス」とよびます。はみだしマスの数についての手順を示します。
-はみだしマスがなければ、すべての $(i,j)$ で $Q(i,j)=R(i,j)$ とすればよいので、はみだしマスがあるとします。
-
-\textbf{(1) はみだしマスは、行にも列にも2つ以上ある。}
-ある行にはみだしマスがちょうど1つだけあったとすると、その行の合計は「整数たち $+$ 整数でない数1つ」になり、整数になりません。
-ところが行和は $0$ なので矛盾です。だから、はみだしマスを含む行には、はみだしマスが2つ以上あります。列についても同じです。
-
-\textbf{(2) はみだしマスをたどって輪ができる。}
-はみだしマスを1つ選び、そこから「同じ列の別のはみだしマスへ縦に移動」「同じ行の別のはみだしマスへ横に移動」を交互にくり返します。
-(1) より、どのマスに着いても次に進む先があります。
-マスの数は有限なので、いつか以前に通った行（または列）に戻ってきます。初めて戻ってきたところまでを切り取ると、
-縦・横の移動を交互にくり返して出発点に戻る\textbf{輪}ができます（図\ref{fig:fraccycle}）。
-輪に含まれるマスには、順番に $+$, $-$, $+$, $-$, \dots と印を付けます。
-輪の上では、どの行にも輪のマスがちょうど2つ（$+$ と $-$ が1つずつ）、どの列にもちょうど2つ（$+$ と $-$ が1つずつ）あります。
-
-\textbf{(3) 輪に沿って少しずつ動かす。}
-正の数 $\varepsilon$ をとり、$+$ のマスに $\varepsilon$ をたし、$-$ のマスから $\varepsilon$ をひきます。
-各行・各列で $+\varepsilon$ と $-\varepsilon$ が打ち消すので、行和・列和はゼロのままです。
-$\varepsilon$ を $0$ から少しずつ大きくしていき、輪のどれかのマスが初めて整数になった瞬間で止めます。
-すると、どのマスも元の値の切り捨てと切り上げの間からはみ出しておらず、はみだしマスは少なくとも1つ減ります。
-
-\textbf{(4) くり返す。}
-はみだしマスの数は有限なので、(1)〜(3) をくり返すといつかなくなり、求める $Q$ ができます。
-各マスの値は、それがまだはみだしマスである間は元の値と同じ「隣り合う2整数の間」から出ないので、
-最後に $\floor{R(i,j)} \le Q(i,j) \le \ceil{R(i,j)}$ が成り立っています。
-\end{proof}
-
-\begin{figure}[h]
+\begin{figure}[htb]
 \centering
-\begin{tikzpicture}
-  \begin{scope}[scale=1.5]
-  \draw[blue!22,line width=5pt,line join=round] (1.5,-0.3)--(1.5,-0.9)--(0.3,-0.9)--(0.3,-1.5)--(0.9,-1.5)--(0.9,-0.3)--cycle;
-  \sgrid{0}{0}{{0,{-\tfrac12},{\tfrac12}},{{\tfrac12},0,{-\tfrac12}},{{-\tfrac12},{\tfrac12},0}}
-  \end{scope}
-  \node at (1.35,-3.0) {\small $R$};
-  \node at (3.3,-0.9) {$\Longrightarrow$};
-  \tgrid{3.8}{0}{{0,-1,1},{1,0,-1},{-1,1,0}}
-  \node at (4.7,-2.2) {\small $\varepsilon=\frac12$（$+$ 側へ）};
-  \node at (6.6,-0.9) {または};
-  \tgrid{7.6}{0}{{0,0,0},{0,0,0},{0,0,0}}
-  \node at (8.5,-2.2) {\small $\varepsilon=\frac12$（$-$ 側へ）};
+\begin{tikzpicture}[x=0.92cm,y=0.58cm]
+  \fill[orange!14] (0,0) rectangle (2.4,-2);
+  \foreach \k in {1,2,3} {
+    \draw (0,-\k+1) rectangle (2.4,-\k);
+    \node at (1.2,-\k+0.5) {\small シート $\k$};
+  }
+  \foreach \l in {0,1,2,3} {
+    \draw[blue!70!black,densely dashed,thick] (-0.3,-\l)--(2.7,-\l);
+    \node[blue!70!black,right,font=\small] at (2.75,-\l) {切れ目 $\l$};
+  }
+  \draw[decorate,decoration={brace,amplitude=4pt}] (-0.4,-2)--(-0.4,0)
+    node[midway,left=5pt,font=\small,align=right] {切れ目 $2$ より上\\（シート $1$ と $2$）};
+  \node[right,font=\small,align=left,text width=6.9cm] at (4.85,-1.5)
+    {$P_2(i,j) = \bigl(Y(i,j,1)-X(i,j,1)\bigr) + \bigl(Y(i,j,2)-X(i,j,2)\bigr)$\\[3pt]
+     時刻 $t$ の理想の表 $W_t$ では、この累積の増減が $t\,P_2(i,j)$ になる。これを丸めた整数 $Q_2(i,j)$ を選び、隣どうしの引き算 $Z(i,j,k) = X(i,j,k) + Q_k(i,j) - Q_{k-1}(i,j)$ で表 $Z$ を作る！};
 \end{tikzpicture}
-\caption{補題\ref{lem:rounding}の例。はみだしマス6つが1つの輪（青）をつくる。輪に沿って $\frac12$ 動かすと、どちらの向きでも一気に整数になる。正しい丸めは1つとは限らない。}
-\label{fig:fraccycle}
+\caption{$K=3$ のときの4つの切れ目（切れ目 $0, 1, 2, 3$）。各切れ目 $\ell$ ごとに「それより上のシートの累積の増減」$t\,P_\ell(i,j)$ を整数 $Q_\ell(i,j)$ に丸め、隣どうしの引き算で各シートの数 $Z(i,j,k)$ を作る。}
+\label{fig:cuts-3d}
 \end{figure}
 
-\subsection{両端（B2）}\label{ex:ends}
+時刻 $t$ の理想の表 $W_t(i, j, k) = (1-t)X(i, j, k) + tY(i, j, k)$ について、切れ目 $\ell$ より上のシートの $X$ からの累積の増減を計算すると、$W_t(i, j, k) - X(i, j, k) = t\bigl(Y(i, j, k) - X(i, j, k)\bigr)$ なので、ちょうど \textbf{$t\,P_\ell(i, j)$} になります。
 
-時刻 $0$ ではすべての $\ell,i,j$ で $0 \cdot P_\ell(i,j) = 0$ なので箱はすべて $[0,0]$ で、正しい丸めは「すべての $\ell,i,j$ で $Q_\ell(i,j) = 0$」のものだけ。
-中継点は $Z(i,j,k) = X(i,j,k)$、つまり $Z = X$。
-時刻 $1$ では $1 \cdot P_\ell(i,j) = P_\ell(i,j)$ が整数なので箱は1点で、正しい丸めは「$Q_\ell(i,j) = P_\ell(i,j)$」のものだけ。
-中継点は $Z(i,j,k) = X(i,j,k) + P_k(i,j) - P_{k-1}(i,j) = X(i,j,k) + D_k(i,j) = Y(i,j,k)$、つまり $Z = Y$。
-
-\subsection{区切り（B3）}
-
-時刻 $t$ を $0$ から $1$ へ動かすとき、箱 $[\floor{tP_\ell(i,j)}, \ceil{tP_\ell(i,j)}]$ が変わりうるのは、
-$tP_\ell(i,j)$ がちょうど整数になる瞬間だけです。そこで、そのような時刻を全部集めて区切りにします。
-
-\begin{definition}[区切りの時刻]
-$P_\ell(i,j) = p \ne 0$ となるすべての $\ell,i,j$ について、$tp$ が整数になる $0\le t\le 1$ を集める。
-それは $t = 0, \frac{1}{|p|}, \frac{2}{|p|}, \dots, 1$ の有限個である。
-これらすべてと $0, 1$ を小さい順に並べたものを
+そこで各切れ目 $\ell \in \{0, 1, \dots, K\}$ ごとに、\textbf{行の合計も列の合計も $0$ のまま}、すべての位置 $(i, j)$ で
 \[
-  0 = t_0 < t_1 < \dots < t_M = 1
+  \floor{t\,P_\ell(i, j)} \;\le\; Q_\ell(i, j) \;\le\; \ceil{t\,P_\ell(i, j)}, \qquad
+  \sum_{j=1}^{J} Q_\ell(i, j) = 0, \qquad \sum_{i=1}^{I} Q_\ell(i, j) = 0
 \]
-とする。
-\end{definition}
-
-\begin{example}
-マス目に現れる $P_\ell(i,j)$ の値が $0, \pm1, 2, -3$ だけなら、
-$p=\pm1$ からは $0,1$、$p=2$ からは $0,\frac12,1$、$p=-3$ からは $0,\frac13,\frac23,1$ が出てくるので、区切りは
-$0 < \frac13 < \frac12 < \frac23 < 1$ です。
-\end{example}
-
-\begin{center}
-\begin{tikzpicture}[x=9cm]
-  \draw[thick] (0,0)--(1,0);
-  \foreach \t/\l in {0/0,0.3333/\frac13,0.5/\frac12,0.6667/\frac23,1/1}
-    { \draw (\t,0.12)--(\t,-0.12); \node[below] at (\t,-0.12) {$\l$}; }
-  \foreach \m in {0.1667,0.4167,0.5833,0.8333}
-    { \fill[orange] (\m,0) circle (2pt); }
-  \node[orange,above] at (0.4167,0.05) {\small 中点 $t^*$};
-\end{tikzpicture}
-\end{center}
-
-\begin{lemma}[となりの区切りは中点で共通に正しい；(B3)]\label{lem:mid}
-$t^* = \frac12(t_s + t_{s+1})$ とする。時刻 $t_s$ の正しい丸めも、時刻 $t_{s+1}$ の正しい丸めも、
-時刻 $t^*$ の正しい丸めである。
-\end{lemma}
-
-\begin{proof}
-時刻 $t_s$ の正しい丸めを $Q$ とします。
-条件 (i)(ii) は時刻によらないので、(iii) だけ確かめればよい。
-1つのマス $p = P_\ell(i,j)$ に注目し、$x(t) = tp$ とおきます。$p=0$ なら $x(t)=0$ でいつでも成り立つので、$p\ne0$ とします。
-
-区切りの決め方から、$t_s < t < t_{s+1}$ のどの $t$ でも $x(t)$ は整数ではありません。
-特に $x(t^*)$ は整数ではないので、$n = \floor{x(t^*)}$ とおくと $n < x(t^*) < n+1$ です。
-
-$x(t_s)$ が $n$ より小さいとすると、$x$ は $t_s$ から $t^*$ までまっすぐ（一次式で）変化するので、途中のどこかの $t$（$t_s < t < t^*$）で $x(t) = n$ になり、矛盾。
-同じく $x(t_s)$ が $n+1$ より大きくても矛盾。よって $n \le x(t_s) \le n+1$。
-すると $\floor{x(t_s)}$ と $\ceil{x(t_s)}$ もどちらも $n$ 以上 $n+1$ 以下なので、
-\[
-  \floor{x(t^*)} = n \le \floor{x(t_s)} \le Q_\ell(i,j) \le \ceil{x(t_s)} \le n+1 = \ceil{x(t^*)}.
-\]
-これが時刻 $t^*$ での (iii) です。時刻 $t_{s+1}$ の正しい丸めについても全く同じです。
-\end{proof}
-
-これで命題B（B1〜B3）が示されました。
-
-\begin{remark}[区切りを粗くするとどうなるか]\label{rem:coarse}
-中継点そのものは、どの時刻でも存在して安全です（命題B1・命題A）。
-しかし区切りの時刻は自由には選べません。命題C でとなりの中継点をつなぐには、
-2つが\textbf{同じ時刻で}正しい丸めになっている必要があるからです。
-
-\smallskip
-\textbf{例.} ある切れ目 $\ell$ と位置 $(i,j)$ で $P_\ell(i,j) = 2$ だとし、区切りを時刻 $0$ と $1$ だけにしたとします。
-\begin{itemize}
-  \item 時刻 $0$ の丸めでは $Q_\ell(i,j) = 0$、時刻 $1$ の丸めでは $Q_\ell(i,j) = 2$ です（命題B2）。
-  \item 1つの時刻の箱 $[\floor{tP_\ell(i,j)},\ \ceil{tP_\ell(i,j)}]$ は幅が $1$ 以下なので、
-        $0$ と $2$ が同じ時刻の箱に入ることはありません。つまり、2つが同じ時刻で正しい丸めになる時刻は存在しません。
-  \item 実際、差は $\Delta(i,j) = 2 - 0 = 2$ で、$-1, 0, 1$ に収まりません。
-        そのため差を輪に分ける議論（補題\ref{lem:decomp}）が使えません。
-\end{itemize}
-$tP_\ell(i,j) = 1$ となる時刻 $t = \frac12$ を区切りに入れると、
-このマスの値の変化は $0 \to 1$（区間 $[0, \frac12]$）と $1 \to 2$（区間 $[\frac12, 1]$）の2段階に分かれ、
-どちらの段階でも差は $1$ 以下になります。
-
-\smallskip
-\textbf{まとめ.} 区切りに必要な条件は、\textbf{$tP_\ell(i,j)$ が整数になる時刻をすべて含めること}です。
-これに余分な時刻を足して細かくするのはかまいません（となりの区切りの間で $tP_\ell(i,j)$ が整数をまたがないので、補題\ref{lem:mid}の証明がそのまま使える）。
-逆に、どれか1つでも抜かして粗くすると、上の例のように一般には命題C が使えなくなります。
-\end{remark}
-
-%======================================================================
-\section{命題Cの証明：同じ時刻で正しい2つの中継点をつなぐ}\label{sec:walk}
-%======================================================================
-
-$Q$ と $Q'$ がどちらも時刻 $t^*$ の正しい丸めだとします。
-\textbf{方針}は次のとおりです。
-\begin{enumerate}
-  \item $\ell = 1, 2, \dots, K-1$ の順に、切れ目 $\ell$ での移動量を $Q_\ell$ から $Q'_\ell$ に取りかえる。
-  \item 1つの $\ell$ での差 $\Delta(i,j) = Q'_\ell(i,j) - Q_\ell(i,j)$ を、いくつかの「輪」の和に分け、輪を1つずつ 切れ目 $\ell$ での移動量にたしていく（\S\ref{sec:cycle}）。
-        輪を1つたし終えるごとに、移動量の並びはまた時刻 $t^*$ の正しい丸めになっている。
-  \item 1つの輪の移しかえを、基本移動1回ずつに分ける（\S\ref{sec:chord}）。ここで命題A の「隣り合う2枚の合計 $\ge -1$」を使う。
+を満たす整数 $Q_\ell(i, j)$ を選び（これがいつでも選べることは、\textbf{第\ref{sec:standalone1}節の「平面マス目の定理I」}で独立に証明します！）、立体の表 $Z$ の各マス $(i, j, k)$ を隣どうしの切れ目の引き算
+\begin{equation}\label{eq:Z-from-Q}
+  Z(i, j, k) \;=\; X(i, j, k) + Q_k(i, j) - Q_{k-1}(i, j)
+\end{equation}
+で作ります。すると、次の2つの素晴らしいことが同時に起きます：
+\begin{enumerate}[nosep]
+  \item \textbf{3種類の合計が自動的に $X$ と一致する：} $Q_k$ も $Q_{k-1}$ も行の合計・列の合計が $0$ なので $Z$ の行・列の合計は $X$ と変わらず、また $k=1$ から $K$ まで足すと $+Q_1(i,j)$ と $-Q_1(i,j)$ などが消えて $Q_K(i,j) - Q_0(i,j) = 0 - 0 = 0$ になるので串刺しの合計も $X$ と一致します！
+  \item \textbf{1枚ずつも、隣り合う2枚の和も、すべてのマスで必ず $-1$ 以上になる：} シート $a$ からシート $b$（$1 \le a \le b \le K$）までを連続して足すと、途中の切れ目の値がすべて打ち消し合って
+  \[
+    \sum_{k=a}^{b} Z(i, j, k) \;=\; \underbrace{\sum_{k=a}^{b} W_t(i, j, k)}_{0\text{ 以上}} \;+\; \underbrace{\bigl(Q_b(i, j) - t\,P_b(i, j)\bigr)}_{-1\text{ より大きい}} \;-\; \underbrace{\bigl(Q_{a-1}(i, j) - t\,P_{a-1}(i, j)\bigr)}_{1\text{ より小さい}} \;>\; -2
+  \]
+  となります。左辺 $\sum_{k=a}^{b} Z(i, j, k)$ は\textbf{整数}であり、$-2$ より真に大きい整数は $-1, 0, 1, \dots$ しかないので、必ず $-1$ 以上です！特に $b = a$ とすれば \textbf{$Z(i, j, k) \ge -1$}、$b = a + 1$ とすれば \textbf{$Z(i, j, k) + Z(i, j, k+1) \ge -1$} が同時に手に入ります！
 \end{enumerate}
 
-\subsection{差を「輪」に分ける}\label{sec:cycle}
+\subsection{アイディア2：$t\,P_\ell(i,j)$ が整数を横切る時刻で区切り、中点で1切れ目ずつ取りかえる}
 
-$Q_\ell$ と $Q'_\ell$ は、どちらも幅 $1$ 以下の同じ箱に入っているので、\textbf{$\Delta(i,j) = Q'_\ell(i,j) - Q_\ell(i,j)$ の各マスは $-1, 0, 1$ のどれか}です。
-また両方とも行和・列和ゼロなので、$\Delta$ も行和・列和ゼロです。
+次に、時刻 $0$（表 $X$）から時刻 $1$（表 $Y$）まで、どの時刻に中継点を置けば隣どうしをつなげるでしょうか？
+もし時刻 $0$ と時刻 $1$ の間に1つも中継点を置かないと、たとえば $P_\ell(i, j) = 3$ の位置では $Q_\ell(i, j)$ が $0$ から $3$ へ一気に $3$ もジャンプしてしまい、間をつなぐのが難しくなります。
 
-\begin{definition}[交互の輪]\label{def:cycle}
-$m \ge 2$ とし、相異なる行 $r_1, \dots, r_m$ と相異なる列 $c_1, \dots, c_m$ をとる。
-マス目 $C$ を
-\[
-  C(r_p, c_p) = +1, \qquad C(r_{p+1}, c_p) = -1 \qquad (p = 1, \dots, m;\ \text{ただし } r_{m+1} = r_1)
-\]
-とし、ほかのマスは $0$ とする。これを\textbf{長さ $2m$ の交互の輪}とよぶ。
-\end{definition}
+そこで、\textbf{どこかの切れ目 $\ell$・位置 $(i, j)$ で $t\,P_\ell(i, j)$ がちょうど整数になる時刻 $t$（$0 \le t \le 1$）をすべて集めて小さい順に並べ、区切りの時刻 $0 = t_0 < t_1 < \dots < t_M = 1$ にします}。
+たとえば $P_\ell(i, j) = 3$ なら、$3t$ が整数 $0, 1, 2, 3$ になる時刻 $t = 0, \frac{1}{3}, \frac{2}{3}, 1$ が区切りに入ります（図\ref{fig:midpoint-band}）。
 
-輪は「$(r_1,c_1)$ から縦に $(r_2,c_1)$、横に $(r_2,c_2)$、縦に $(r_3,c_2)$、\dots」と、縦横交互に進んで $(r_1,c_m)$ から横に戻ってくる道です。
-各行・各列に $+1$ と $-1$ が1つずつあるので、\textbf{交互の輪は行和・列和ゼロ}です。
-長さ $4$ の輪は、図\ref{fig:move}のシート $k$ の模様そのものです。
-
-\begin{lemma}[差の輪分解]\label{lem:decomp}
-各マスが $-1, 0, 1$ で行和・列和ゼロのマス目 $\Delta$ は、
-\[
-  \Delta(i,j) = C^{(1)}(i,j) + C^{(2)}(i,j) + \dots + C^{(q)}(i,j) \qquad (\text{すべての } (i,j))
-\]
-と交互の輪の和に書ける。ここで、異なる輪は同じマスを使わず、各輪の $\pm1$ はそのマスの $\Delta$ の値と同じ符号である。
-\end{lemma}
-
-\begin{proof}
-$\Delta$ のすべてのマスが $0$ なら輪は0個でよい。そうでなければ、$+1$ のマスがあります（$-1$ のマスがあれば、その行の合計を $0$ にするため $+1$ のマスもある）。
-
-どの行でも、$+1$ の個数と $-1$ の個数は等しい（行和ゼロだから）。列でも同じです。
-$+1$ のあるマスから出発して、
-「行 $\to$ その行の $+1$ のマスを通って列へ」「列 $\to$ その列の $-1$ のマスを通って行へ」
-と交互に進みます。行に着いたとき、その行に $-1$ のマス（今通ってきたもの）があるので $+1$ のマスもあり、先へ進めます。列でも同様です。
-行も列も有限個なので、いつか前に訪れた行に戻ります（列に戻ったときは、その直後の行を見ればよい）。
-初めて同じ行に戻ったところまでを切り取ると、行 $r_1, \dots, r_m$ と列 $c_1, \dots, c_m$ がすべて相異なり、
-$\Delta(r_p, c_p) = +1$、$\Delta(r_{p+1}, c_p) = -1$ を満たします。
-$m=1$ だとマス $(r_1,c_1)$ が $+1$ と $-1$ の両方になってしまうので $m\ge2$。これが交互の輪 $C^{(1)}$ です。
-
-各マスが $\Delta(i,j) - C^{(1)}(i,j)$ のマス目は、$\Delta$ の $C^{(1)}$ が使うマスを $0$ にしただけなので、やはり各マスが $-1,0,1$ で行和・列和ゼロ、しかも $0$ でないマスが減っています。
-同じことをくり返せば、有限回で $0$ になります。
-\end{proof}
-
-\begin{lemma}[輪の区切りごとに、正しい丸めに戻る]\label{lem:inbox}
-切れ目 $1, \dots, \ell-1$ での移動量はすでに $Q'$ の値、切れ目 $\ell+1,\dots,K-1$ ではまだ $Q$ の値、
-切れ目 $\ell$ では $Q_\ell(i,j) + C^{(1)}(i,j) + \dots + C^{(p)}(i,j)$（$0 \le p \le q$）という移動量の並びは、時刻 $t^*$ の正しい丸めである。
-\end{lemma}
-
-\begin{proof}
-(i)(ii)：両端は $0$ のまま。輪はすべて行和・列和ゼロなので、行和・列和ゼロも保たれます。
-(iii)：切れ目 $\ell$ 以外では $Q$ か $Q'$ の値そのものなので、箱に入ります。
-切れ目 $\ell$ での移動量の各マスは、輪どうしが同じマスを使わないので、$Q_\ell$ の値のままか、$Q'_\ell$ の値に変わったかのどちらかで、やはり箱に入ります。
-\end{proof}
-
-切れ目 $\ell$ での移動量に輪 $C$ をたす（すべての $(i,j)$ で $Q_\ell(i,j)$ を $Q_\ell(i,j) + C(i,j)$ に変える）と、
-$Z(i,j,\ell) = X(i,j,\ell) + Q_\ell(i,j) - Q_{\ell-1}(i,j)$ には $+C(i,j)$、
-$Z(i,j,\ell+1) = X(i,j,\ell+1) + Q_{\ell+1}(i,j) - Q_\ell(i,j)$ には $-C(i,j)$ が加わり、ほかのシートは変わりません。
-つまり、\textbf{隣り合う2枚のシート $\ell, \ell+1$ の間で輪の分だけ数を移す}ことになります。
-輪の長さが $4$ ならこれはちょうど1回の基本移動ですが、長い輪は1回では済みません。
-
-\subsection{長い輪を基本移動に分ける}\label{sec:chord}
-
-\begin{lemma}[2枚のシートの間の輪]\label{lem:chord}
-$A, B$ を整数のマス目（隣り合う2枚のシート）とし、$C$ を長さ $2m$ の交互の輪とする。すべての $(i,j)$ で次を仮定する：
-\begin{gather*}
-  A(i,j) \ge -1,\qquad B(i,j) \ge -1,\qquad A(i,j) + B(i,j) \ge -1,\\
-  A(i,j) + C(i,j) \ge -1,\qquad B(i,j) - C(i,j) \ge -1.
-\end{gather*}
-このとき、2枚を「すべての $(i,j)$ で $A(i,j)$ を $A(i,j) + C(i,j)$ に、$B(i,j)$ を $B(i,j) - C(i,j)$ に」変えることは、
-この2枚の間の基本移動 $m-1$ 回でできて、しかも1回ごとのあとで2枚とも $-1$ 以上である。
-\end{lemma}
-
-前半の3つは変える前の2枚についての条件、後半の2つは「変えた後の2枚がどちらも全マス $-1$ 以上」という条件です。
-大事なのは $A(i,j) + B(i,j) \ge -1$（\textbf{隣り合う2枚の合計も $-1$ 以上}）で、これを命題A がくれるのです。
-
-\begin{proof}
-輪 $C'$ を\textbf{行う}とは、2枚を「すべての $(i,j)$ で $A(i,j)$ を $A(i,j) + C'(i,j)$ に、$B(i,j)$ を $B(i,j) - C'(i,j)$ に」変えることとします。
-$m$ についての数学的帰納法で示します。
-
-\textbf{$m = 2$ のとき。}
-輪 $C$ は、行 $r_1, r_2$ と列 $c_1, c_2$ に $\begin{smallmatrix} +1 & -1 \\ -1 & +1 \end{smallmatrix}$ を置いたもの（列の順は $c_1, c_2$）。
-輪 $C$ を行うことは、ちょうど基本移動 $(r_1, r_2;\ c_1, c_2;\ \text{シート }\ell, \ell+1)$ です。
-移動は1回で、そのあとは仮定 $A(i,j)+C(i,j) \ge -1$, $B(i,j)-C(i,j) \ge -1$ より、2枚とも全マス $-1$ 以上です。
-
-\textbf{$m \ge 3$ のとき。}（$m-1$ 以下では成り立つと仮定する。）
-マス $e = (r_1, c_2)$ を\textbf{弦}とよびます。輪 $C$ が行 $r_1$ で使うマスは $(r_1, c_1)$ と $(r_1, c_m)$ だけで、$m \ge 3$ なので $c_2$ は $c_1$ とも $c_m$ とも違います。
-よって弦 $e$ は輪の上にはなく、$C(r_1, c_2) = 0$ です。以下、弦のマスの値を $A(e) = A(r_1,c_2)$ のように書きます。
-
-弦で輪を2つに切ります（図\ref{fig:chord}）：
-\begin{itemize}
-  \item $C_1$：行 $r_1, r_2$、列 $c_1, c_2$ の長さ $4$ の交互の輪。
-        $C_1(r_1,c_1) = +1$, $C_1(r_2,c_1) = -1$, $C_1(r_2,c_2) = +1$, $C_1(r_1,c_2) = -1$。
-  \item $C_2$：行 $r_1, r_3, r_4, \dots, r_m$、列 $c_2, c_3, \dots, c_m$ の長さ $2(m-1)$ の交互の輪。
-        $C_2(r_1, c_2) = +1$, $C_2(r_3, c_2) = -1$, \dots, $C_2(r_m, c_m) = +1$, $C_2(r_1, c_m) = -1$。
-\end{itemize}
-弦 $e$ では $C_1(e) = -1$、$C_2(e) = +1$ で打ち消し合い、ほかのマスでは $C_1$ か $C_2$ の一方だけが $C$ と同じ値を持つので、
-\[
-  C(i,j) = C_1(i,j) + C_2(i,j) \qquad (\text{すべての } (i,j)).
-\]
-どちらを先にやるかを、弦の値 $A(e), B(e)$ を見て決めます。仮定から $A(e) + B(e) \ge -1$ で、
-$A(e), B(e)$ は整数なので、\textbf{両方が $-1$ 以下ということはありえません}（そうなら合計は $-2$ 以下）。
-
-\smallskip
-\textbf{場合1：$A(e) \ge 0$ のとき。} $C_1$ を先に、そのあと $C_2$ を行う。
-\textbf{場合2：$A(e) = -1$ のとき。} このとき $B(e) \ge 0$。$C_2$ を先に、そのあと $C_1$ を行う。
-
-\smallskip
-先に行う輪を $C_{\mathrm{f}}$、あとに行う輪を $C_{\mathrm{l}}$ と書きます。
-$C_{\mathrm{f}}$ を行った直後の2枚を $A', B'$ とします。つまり $A'(i,j) = A(i,j) + C_{\mathrm{f}}(i,j)$、$B'(i,j) = B(i,j) - C_{\mathrm{f}}(i,j)$ です。すべての $(i,j)$ で $A'(i,j) \ge -1$、$B'(i,j) \ge -1$ であることを確かめます。
-\begin{itemize}
-  \item $C_{\mathrm{f}}$ が使わないマス $(i,j)$：$A'(i,j) = A(i,j)$、$B'(i,j) = B(i,j)$ なので $-1$ 以上。
-  \item $C_{\mathrm{f}}$ が使う、弦以外のマス $(i,j)$：そこでは $C_{\mathrm{f}}(i,j) = C(i,j)$ なので、$A'(i,j) = A(i,j) + C(i,j)$、$B'(i,j) = B(i,j) - C(i,j)$ で、仮定より $-1$ 以上。
-  \item 弦 $e$：場合1では $(A(e) - 1, B(e) + 1)$ で、$A(e)\ge0$, $B(e)\ge-1$ より両方 $-1$ 以上。
-        場合2では $(A(e) + 1, B(e) - 1) = (0, B(e)-1)$ で、$B(e)\ge0$ より両方 $-1$ 以上。
-\end{itemize}
-さらに、すべての $(i,j)$ で $A'(i,j) + B'(i,j) = A(i,j) + B(i,j) \ge -1$（$+C_{\mathrm{f}}(i,j)$ と $-C_{\mathrm{f}}(i,j)$ が打ち消す）。
-
-これで、2つの輪のそれぞれについて、この補題の5つの仮定が成り立つことが分かります：
-\begin{itemize}
-  \item $A, B$ に $C_{\mathrm{f}}$ を行う：前は仮定どおり、後は今確かめた $A', B'$。
-  \item $A', B'$ に $C_{\mathrm{l}}$ を行う：前は今確かめた $A', B'$、後は $A(i,j) + C(i,j)$, $B(i,j) - C(i,j)$ で仮定どおり。
-\end{itemize}
-2つの輪の長さは $4$ と $2(m-1)$、つまり補題の $m$ にあたる数が $2$ と $m-1$ で、どちらも $m$ より小さい場合です。帰納法の仮定から、
-それぞれ $1$ 回と $m-2$ 回の、1回ごとのあとで2枚とも全マス $-1$ 以上となる基本移動に分けられ、合わせて $m-1$ 回です。
-\end{proof}
-
-\begin{figure}[h]
+\begin{figure}[htb]
 \centering
-\begin{tikzpicture}[scale=1.3]
-  \draw[blue!22,line width=5pt,line join=round] (1.5,-0.3)--(1.5,-0.9)--(0.3,-0.9)--(0.3,-1.5)--(0.9,-1.5)--(0.9,-0.3)--cycle;
+\begin{tikzpicture}[x=4.8cm,y=1.0cm]
+  % 横線（整数）
+  \foreach \y in {0,1,2,3} {
+    \draw[gray!40] (0,\y)--(1.03,\y);
+    \node[left,font=\small] at (-0.01,\y) {$\y$};
+  }
+  % 中点での箱 [1,2] の強調
+  \fill[orange!15] (0.3333,1) rectangle (0.6667,2);
+  \draw[orange!80!black,very thick] (0.5,1)--(0.5,2);
+  \fill[orange!85!black] (0.5,1.5) circle (2.3pt);
+
+  % 区切り縦線
+  \foreach \t/\lbl in {0/0, 0.3333/\frac{1}{3}, 0.6667/\frac{2}{3}, 1/1} {
+    \draw[blue!45,densely dashed] (\t,0)--(\t,3.1);
+    \draw[thick] (\t,0.08)--(\t,-0.08) node[below,font=\small] {$t=\lbl$};
+  }
+  \draw[-{Stealth}] (0,0)--(1.08,0) node[right,font=\small]{時刻 $t$};
+  \draw[-{Stealth}] (0,0)--(0,3.35) node[above,font=\small]{$t\,P_\ell(i,j)$ の値（$P_\ell(i,j)=3$ の例）};
+
+  % 直線 y = 3t
+  \draw[very thick,blue!75!black] (0,0)--(1,3);
+  \fill[blue!75!black] (0.3333,1) circle (2.3pt);
+  \fill[blue!75!black] (0.6667,2) circle (2.3pt);
+
+  \node[orange!75!black,font=\small,align=left,right,text width=7.2cm] at (1.14,1.55)
+    {両端を除く区間 $\frac{1}{3} < t < \frac{2}{3}$ では整数線を横切らない！だから中点 $t^*=\frac{1}{2}$（値 $1.5$）の範囲 $[1,2]$ の中に、左端 $t=\frac{1}{3}$ の値 $1$ も右端 $t=\frac{2}{3}$ の値 $2$ も\textbf{両方入る}！};
+\end{tikzpicture}
+\caption{整数線を横切る時刻（$t = 0, \frac{1}{3}, \frac{2}{3}, 1$）で区切ると、隣り合う区切りの間（両端を除く $t_s < t < t_{s+1}$）ではグラフが同じ2本の整数線の間にとどまる。そのため、真ん中の時刻 $t^*$ の切り捨て・切り上げ範囲 $[\floor{t^* P_\ell(i,j)}, \ceil{t^* P_\ell(i,j)}]$（オレンジの範囲）の中に、左の区切りで選んだ整数も右の区切りで選んだ整数も両方すっぽり収まる。}
+\label{fig:midpoint-band}
+\end{figure}
+
+図\ref{fig:midpoint-band}を見てください。隣り合う区切り $t_s$ と $t_{s+1}$ の間（両端を除く $t_s < t < t_{s+1}$）では、どの位置の $t\,P_\ell(i, j)$ も整数の横線を一度も横切りません。したがって、真ん中の時刻 $t^* = \frac{1}{2}(t_s + t_{s+1})$ で見ると、\textbf{左の時刻 $t_s$ で選んだ整数 $Q^{(s)}_\ell(i, j)$ も、右の時刻 $t_{s+1}$ で選んだ整数 $Q^{(s+1)}_\ell(i, j)$ も、どちらも同じ時刻 $t^*$ の切り捨て・切り上げの範囲 $[\floor{t^* P_\ell(i, j)},\ \ceil{t^* P_\ell(i, j)}]$（幅 $1$ 以下）の中に一緒に入っています！}
+
+これが分かると、時刻 $t_s$ の中継点から時刻 $t_{s+1}$ の中継点への移動がとても簡単になります：
+\begin{itemize}[nosep]
+  \item 切れ目 $\ell = 1, 2, \dots, K-1$ の順番に1つずつ、切れ目 $\ell$ の整数マス目だけを $Q^{(s)}_\ell$ から $Q^{(s+1)}_\ell$ に取りかえていきます（切れ目 $0$ と切れ目 $K$ は最初からずっと $0$ なので取りかえる必要がありません）。
+  \item 途中の「切れ目 $\ell-1$ までは $Q^{(s+1)}$、切れ目 $\ell$ から先は $Q^{(s)}$」という混ぜ合わせた並びも、すべての切れ目で時刻 $t^*$ の切り捨て・切り上げ条件を満たしています。だからアイディア1の不等式がそのまま効いて、1切れ目取りかえる前後ではいつも全マス $-1$ 以上、かつ隣り合う2枚のシートの和も $-1$ 以上です！
+  \item さらに式\eqref{eq:Z-from-Q}を見ると、切れ目 $\ell$ の値 $Q_\ell(i, j)$ が登場するのは\textbf{シート $\ell$（$+Q_\ell(i, j)$）とシート $\ell+1$（$-Q_\ell(i, j)$）のたった2枚だけ}です！しかも同じ幅 $1$ 以下の区間に入っている2つの整数の差 $\Delta(i, j) = Q^{(s+1)}_\ell(i, j) - Q^{(s)}_\ell(i, j)$ は、必ず $-1, 0, +1$ のどれかです。
+\end{itemize}
+こうして立体の表全体の問題が、\textbf{「隣り合う2枚のシート $\ell$ と $\ell+1$ の間だけで、$-1, 0, +1$ の差 $\Delta(i, j)$ を基本移動1回ずつに分けて移す問題」}へと完全に分解されました！
+
+\subsection{アイディア3：2枚の差を「交互の輪」に分け、「2枚の和 $\ge -1$」を使って寄り道マスで切る}
+
+最後に、隣り合う2枚のシート（上のシートの各マスの数を $A(i, j)$、下のシートの各マスの数を $B(i, j)$ と書きます）の間で、各マスが $A(i, j) \to A(i, j) + \Delta(i, j)$、$B(i, j) \to B(i, j) - \Delta(i, j)$ となる変化を、基本移動1回ずつで行うアイディアを見ます（詳細は\textbf{第\ref{sec:standalone2}節の「平面マス目の定理II」}で独立に完全証明します）。
+
+差 $\Delta(i, j)$ は各マスが $-1, 0, +1$ のどれかであり、どの行の合計も $\sum_{j=1}^{J} \Delta(i, j) = 0$、どの列の合計も $\sum_{i=1}^{I} \Delta(i, j) = 0$ です。するとどの行でも $+1$ の個数と $-1$ の個数がちょうど同じ（列でも同じ）なので、$+1 \to -1 \to +1 \to -1 \to \dots$ と縦・横交互にたどっていくと、ぐるっと1周して出発点に戻る\textbf{「交互の輪」}いくつかにきれいに分けられます。
+
+\begin{itemize}[nosep]
+  \item もし輪が4マス（異なる2つの行 $i_1, i_2$ と異なる2つの列 $j_1, j_2$ の交点4つ）で1周する一番短い輪なら、上のシート $A$ の $(i_1,j_1), (i_2,j_2)$ に $+1$、$(i_1,j_2), (i_2,j_1)$ に $-1$ を加え、下のシート $B$ にその逆を加える操作は、\textbf{そのまま1回の基本移動}（定義\ref{def:basic-move}）です！
+  \item では、6マス以上で1周する長い輪（たとえば図\ref{fig:idea-chord}左の6マスの輪）はどうすればよいでしょうか？1回の基本移動では4マスずつしか動かせないので、\textbf{輪に含まれていない1つのマス（図\ref{fig:idea-chord}のオレンジ色の丸印のマス $(i_*, j_*)$。これを「寄り道マス」とよびます）}を借りて、輪を2つの短い輪 $C_1$ と $C_2$ に切り分けます。寄り道マスでは片方の輪が $-1$、もう片方の輪が $+1$ を持つように切るので、2つの短い輪を続けて行えば寄り道マスの変化は $(-1) + (+1) = 0$ で元に戻ります。
+\end{itemize}
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[scale=1.12]
+  \draw[blue!22,line width=5pt,line join=round] (1.7,-0.34)--(1.7,-1.02)--(0.34,-1.02)--(0.34,-1.7)--(1.02,-1.7)--(1.02,-0.34)--cycle;
   \sgrid{0}{0}{{\cdot,-,+},{+,\cdot,-},{-,+,\cdot}}
-  \draw[orange,very thick,dashed] (0.3,-0.3) circle (0.22);
-  \node at (0.9,-2.2) {\small 輪 $C$（長さ6）と弦 $e$};
-  \node at (2.7,-0.9) {$=$};
-  \draw[blue!22,line width=5pt,line join=round] (5.0,-0.3)--(5.0,-0.9)--(3.8,-0.9)--(3.8,-0.3)--cycle;
-  \sgrid{3.5}{0}{{-,\cdot,+},{+,\cdot,-},{\cdot,\cdot,\cdot}}
-  \node at (4.4,-2.2) {\small $C_1$（長さ4）};
-  \node at (6.2,-0.9) {$+$};
-  \draw[blue!22,line width=5pt,line join=round] (7.3,-0.3)--(7.3,-1.5)--(7.9,-1.5)--(7.9,-0.3)--cycle;
-  \sgrid{7.0}{0}{{+,-,\cdot},{\cdot,\cdot,\cdot},{-,+,\cdot}}
-  \node at (7.9,-2.2) {\small $C_2$（長さ4）};
+  \draw[orange!90!black,very thick,dashed] (0.34,-0.34) circle (0.24);
+  \node[font=\small,align=center] at (1.02,-2.55) {6マスの輪 $C$\\と寄り道マス $(1,1)$};
+
+  \node at (2.8,-1.02) {$=$};
+
+  \begin{scope}[shift={(3.55,0)}]
+    \draw[blue!22,line width=5pt,line join=round] (1.7,-0.34)--(1.7,-1.02)--(0.34,-1.02)--(0.34,-0.34)--cycle;
+    \sgrid{0}{0}{{-,\cdot,+},{+,\cdot,-},{\cdot,\cdot,\cdot}}
+    \draw[orange!90!black,very thick,dashed] (0.34,-0.34) circle (0.24);
+    \node[font=\small,align=center] at (1.02,-2.55) {短い輪 $C_1$\\（4マス：基本移動1回）};
+  \end{scope}
+
+  \node at (6.35,-1.02) {$+$};
+
+  \begin{scope}[shift={(7.1,0)}]
+    \draw[blue!22,line width=5pt,line join=round] (0.34,-0.34)--(0.34,-1.7)--(1.02,-1.7)--(1.02,-0.34)--cycle;
+    \sgrid{0}{0}{{+,-,\cdot},{\cdot,\cdot,\cdot},{-,+,\cdot}}
+    \draw[orange!90!black,very thick,dashed] (0.34,-0.34) circle (0.24);
+    \node[font=\small,align=center] at (1.02,-2.55) {短い輪 $C_2$\\（4マス：基本移動1回）};
+  \end{scope}
 \end{tikzpicture}
-\caption{弦（オレンジの丸）で長さ6の輪を、長さ4の輪2つに切る。弦のマスでは $C_1$ が $-$、$C_2$ が $+$ で打ち消し合う。$+$ は $+1$、$-$ は $-1$、$\cdot$ は $0$。}
-\label{fig:chord}
+\caption{6マスの長い輪 $C$ を、寄り道マス $(1,1)$（オレンジの点線丸）を使って4マスの輪2つ（$C_1$ と $C_2$）に分割する。$+$ は $+1$、$-$ は $-1$、$\cdot$ は $0$ を表す。}
+\label{fig:idea-chord}
 \end{figure}
 
-\begin{idea}[なぜ「隣り合う2枚の合計 $\ge -1$」が効くのか]
-長い輪を2つに切って順に行うと、輪になかった弦のマスで、どちらか1枚の値を一時的に $1$ 減らすことになる。
-弦のマスで2枚とも $-1$ だと、どちらを減らしても $-2$ になって失敗する。
-でも2枚の合計が $-1$ 以上なら、少なくとも一方は $0$ 以上なので、そちらが減る順番で行えばよい。
-\end{idea}
+ここでただ1つ、危険な瞬間があります。2つの短い輪 $C_1$ と $C_2$ の\textbf{片方だけを終えた直後}に、寄り道マス $(i_*, j_*)$ ではどうなっているでしょうか？
+\begin{itemize}[nosep]
+  \item $C_1$ を先に行うと、寄り道マスでは上のシートが $A(i_*, j_*) - 1$、下のシートが $B(i_*, j_*) + 1$ になります（上のシートが一時的に $1$ 減る）。
+  \item $C_2$ を先に行うと、逆に上のシートが $A(i_*, j_*) + 1$、下のシートが $B(i_*, j_*) - 1$ になります（下のシートが一時的に $1$ 減る）。
+\end{itemize}
+もし寄り道マスで $A(i_*, j_*) = -1$ かつ $B(i_*, j_*) = -1$ だったら、どちらを先に行っても $-1 - 1 = -2$ が生じてルール違反になってしまいます！
 
-\subsection{命題Cの証明のまとめ}
+\textbf{ここでアイディア1で用意しておいた「隣り合う2枚の和も $-1$ 以上」、つまり $A(i_*, j_*) + B(i_*, j_*) \ge -1$ が決定打になります！}
+2つの整数の和が $-1$ 以上であれば、両方とも $-1$ 以下になることは絶対にありません（両方 $-1$ 以下なら和は $-2$ 以下になるからです）。したがって、\textbf{$A(i_*, j_*) \ge 0$ か $B(i_*, j_*) \ge 0$ の少なくとも一方が必ず成り立っています！}
+\begin{itemize}[nosep]
+  \item $A(i_*, j_*) \ge 0$ なら、上のシートから $1$ を引く $C_1$ を先に行えば、$A(i_*, j_*) - 1 \ge -1$ で安全！
+  \item $A(i_*, j_*) = -1$ なら必ず $B(i_*, j_*) \ge 0$ なので、下のシートから $1$ を引く $C_2$ を先に行えば、$B(i_*, j_*) - 1 \ge -1$ で安全！
+\end{itemize}
+どんな長さの輪も、この「寄り道マスで切って、$0$ 以上の側から先に $1$ を借りる」操作を繰り返せば、すべて4マスの輪（1回ずつの基本移動）にまで安全に分解できます。これが証明全体の仕掛けのすべてです！
 
-\begin{proof}[命題Cの証明]
-$\ell = 1, 2, \dots, K-1$ の順に次を行います。
-\begin{enumerate}
-  \item 差 $\Delta(i,j) = Q'_\ell(i,j) - Q_\ell(i,j)$ を補題\ref{lem:decomp}で輪 $C^{(1)}, \dots, C^{(q)}$ に分ける。
-  \item $p = 1, \dots, q$ の順に、切れ目 $\ell$ での移動量に輪 $C^{(p)}$ をたす。
-        これはシート $\ell$ に $+C^{(p)}$、シート $\ell+1$ に $-C^{(p)}$ をたすことです。
+%======================================================================
+\section{全体の組み立て証明（主定理の完全証明）}\label{sec:assembly}
+%======================================================================
+
+この節では、第\ref{sec:ideas}節で見たトップダウンの設計図を、一分の隙もない数学の証明に仕立てます。
+まず、第\ref{sec:standalone1}節と第\ref{sec:standalone2}節でそれぞれ独立に証明する「平面マス目の定理I・II」の正確な主張をここに掲げ、それら2つの部品を使って定理\ref{thm:main}（主定理）を上から順に完全に証明します。
+
+\subsection{部品として使う2つの平面マス目の定理}
+
+縦 $I$ 行・横 $J$ 列に数が並んだものを\textbf{$I \times J$ の平面マス目}とよび、その $i$ 行目（$1 \le i \le I$）・$j$ 列目（$1 \le j \le J$）の数を $R(i, j)$ のように書きます。
+
+\begin{standalonebox}[平面マス目の定理I（合計 $0$ を保った分数の整数化；独立証明は第\ref{sec:standalone1}節）]
+\begin{theorem}\label{thm:planar1}
+$I, J$ を正の整数とし、$R$ を各マス $R(i, j)$ に分数（整数を含む有理数）が書かれた $I \times J$ の平面マス目とする。すべての行 $i$（$1 \le i \le I$）とすべての列 $j$（$1 \le j \le J$）について
+\[
+  \sum_{j=1}^{J} R(i, j) \;=\; 0, \qquad \sum_{i=1}^{I} R(i, j) \;=\; 0
+\]
+が成り立つとする。このとき、各マス $Q(i, j)$ が整数である $I \times J$ の平面マス目 $Q$ であって、
+\begin{enumerate}[label=(\alph*),nosep]
+  \item すべての行 $i$（$1 \le i \le I$）と列 $j$（$1 \le j \le J$）で $\floor{R(i, j)} \le Q(i, j) \le \ceil{R(i, j)}$、
+  \item すべての行 $i$（$1 \le i \le I$）で $\sum_{j=1}^{J} Q(i, j) = 0$、かつすべての列 $j$（$1 \le j \le J$）で $\sum_{i=1}^{I} Q(i, j) = 0$
 \end{enumerate}
+を同時に満たすものが少なくとも1つ存在する。
+\end{theorem}
+\end{standalonebox}
 
-輪 $C^{(p)}$ をたす直前と直後の移動量の並びは、補題\ref{lem:inbox}によりどちらも時刻 $t^*$ の正しい丸めです。
-したがって命題A（補題\ref{lem:safe}）より、すべての $(i,j)$ で、直前の表 $Z$ について
-$Z(i,j,\ell) \ge -1$, $Z(i,j,\ell+1) \ge -1$, $Z(i,j,\ell) + Z(i,j,\ell+1) \ge -1$、
-直後の表について $Z(i,j,\ell) + C^{(p)}(i,j) \ge -1$, $Z(i,j,\ell+1) - C^{(p)}(i,j) \ge -1$ が成り立ちます。
-これは補題\ref{lem:chord}の仮定（$A(i,j) = Z(i,j,\ell)$, $B(i,j) = Z(i,j,\ell+1)$, $C = C^{(p)}$）そのものなので、
-この輪の分の移しかえは、シート $\ell, \ell+1$ の間の基本移動の列で、1回ごとに2枚とも $-1$ 以上を保ってできます。
-その間ほかのシートは変わらず、命題A より $-1$ 以上です。よって途中のすべての表で全マスが $-1$ 以上です。
+もう1つの部品は、2枚の $I \times J$ 整数マス目 $A, B$ の間で数を移し替える定理です。ここで、異なる2つの行 $i_1 \ne i_2$ と異なる2つの列 $j_1 \ne j_2$ を選んで、$A$ の4マス $(i_1,j_1), (i_2,j_2)$ に $+1$、$(i_1,j_2), (i_2,j_1)$ に $-1$ を加え、$B$ の同じ4マスに逆符号（$-1$ と $+1$）を加える操作を\textbf{2枚 $(A, B)$ の間の $2 \times 2$ 基本操作}とよびます（立体の数表で $A$ がシート $k_1$、$B$ がシート $k_2$ であれば、これは定義\ref{def:basic-move}の基本移動そのものです）。
 
-全部の輪を終えると切れ目 $\ell$ での移動量は $Q_\ell(i,j) + \Delta(i,j) = Q'_\ell(i,j)$ になり、次の $\ell$ に進みます。
-$\ell = K-1$ まで終えると、移動量の並びは $Q'$ になっています（切れ目 $0$ と $K$ での移動量はもともと共通の $0$）。
-$\ell$ の個数、輪の数、各輪の基本移動の数はすべて有限です。
+\begin{standalonebox}[平面マス目の定理II（2枚の間の $-1$ 安全な移し替え；独立証明は第\ref{sec:standalone2}節）]
+\begin{theorem}\label{thm:planar2}
+$I, J$ を正の整数とし、$A, B$ を各マスが整数の $I \times J$ 平面マス目、$\Delta$ を各マス $\Delta(i, j)$ が $-1, 0, +1$ のいずれかである $I \times J$ 平面マス目とする。
+\begin{enumerate}[label=(\alph*),nosep]
+  \item すべての行 $i$（$1 \le i \le I$）で $\sum_{j=1}^{J} \Delta(i, j) = 0$、すべての列 $j$（$1 \le j \le J$）で $\sum_{i=1}^{I} \Delta(i, j) = 0$、
+  \item すべての行 $i$（$1 \le i \le I$）と列 $j$（$1 \le j \le J$）について、次の5つの不等式
+  \begin{gather*}
+    A(i, j) \ge -1, \qquad B(i, j) \ge -1, \qquad A(i, j) + B(i, j) \ge -1, \\
+    A(i, j) + \Delta(i, j) \ge -1, \qquad B(i, j) - \Delta(i, j) \ge -1
+  \end{gather*}
+\end{enumerate}
+が成り立つとする。このとき、2枚 $(A, B)$ の間の $2 \times 2$ 基本操作の有限列があって、それを1回ずつ順に行うことで、すべての位置 $(i, j)$ の値を同時に $A(i, j) + \Delta(i, j)$ と $B(i, j) - \Delta(i, j)$ に変えることができ、しかも\textbf{1回ごとの操作の直後につねに2枚のすべての位置 $(i, j)$ で値が $-1$ 以上}に保たれる。
+\end{theorem}
+\end{standalonebox}
+
+以下、定理\ref{thm:main}の条件を満たす2つの立体の数表 $X, Y$（大きさ $I \times J \times K$）を固定し、定理\ref{thm:planar1}と定理\ref{thm:planar2}を使って定理\ref{thm:main}を3つのステップで証明します。
+
+\subsection{ステップ1：累積の増減 $P_\ell$ と、時刻 $t$ の中継点の性質}
+
+まず、第\ref{sec:ideas}節の式\eqref{eq:P-def}の通り、各切れ目番号 $\ell \in \{0, 1, \dots, K\}$ と各位置 $(i, j)$（$1 \le i \le I,\ 1 \le j \le J$）に対して整数 $P_\ell(i, j)$ を
+\[
+  P_\ell(i, j) \;=\; \sum_{k=1}^{\ell} \bigl(Y(i, j, k) - X(i, j, k)\bigr)
+\]
+と定めます（$\ell = 0$ のときは約束により $P_0(i, j) = 0$ です）。
+
+\begin{lemma}[$P_\ell$ の基本性質]\label{lem:P-prop}
+\begin{enumerate}[label=(\arabic*),nosep]
+  \item すべての位置 $(i, j)$（$1 \le i \le I,\ 1 \le j \le J$）について、$P_0(i, j) = 0$ かつ $P_K(i, j) = 0$ である。
+  \item すべてのシート番号 $k$（$1 \le k \le K$）と位置 $(i, j)$ について、$P_k(i, j) - P_{k-1}(i, j) = Y(i, j, k) - X(i, j, k)$ である。
+  \item すべての切れ目番号 $\ell$（$0 \le \ell \le K$）、行 $i$（$1 \le i \le I$）、列 $j$（$1 \le j \le J$）について、
+  \[
+    \sum_{j'=1}^{J} P_\ell(i, j') \;=\; 0 \qquad\text{かつ}\qquad \sum_{i'=1}^{I} P_\ell(i', j) \;=\; 0
+  \]
+  が成り立つ。
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) $P_0(i, j) = 0$ は定義から明らかです。また $X$ と $Y$ は串刺しの合計 (C) が等しい（$\sum_{k=1}^{K} X(i, j, k) = \sum_{k=1}^{K} Y(i, j, k)$）ので、
+\[
+  P_K(i, j) \;=\; \sum_{k=1}^{K} \bigl(Y(i, j, k) - X(i, j, k)\bigr) \;=\; \sum_{k=1}^{K} Y(i, j, k) - \sum_{k=1}^{K} X(i, j, k) \;=\; 0
+\]
+です。
+
+(2) $P_k(i, j)$ は $1$ から $k$ までの和、$P_{k-1}(i, j)$ は $1$ から $k-1$ までの和なので、差をとると $k$ 番目の項 $Y(i, j, k) - X(i, j, k)$ だけが残ります。
+
+(3) $\ell = 0$ のときはすべて $0$ の和なので $0$ です。$1 \le \ell \le K$ のとき、足し算の順番を入れかえると、$X$ と $Y$ の行の合計 (A) が各シート $k$ で等しい（$\sum_{j'=1}^{J} Y(i, j', k) = \sum_{j'=1}^{J} X(i, j', k)$）ことから
+\[
+  \sum_{j'=1}^{J} P_\ell(i, j') \;=\; \sum_{k=1}^{\ell} \left(\sum_{j'=1}^{J} Y(i, j', k) - \sum_{j'=1}^{J} X(i, j', k)\right) \;=\; \sum_{k=1}^{\ell} 0 \;=\; 0
+\]
+となります。列の合計 $\sum_{i'=1}^{I} P_\ell(i', j) = 0$ も、列の合計 (B) が等しいことからまったく同様に成り立ちます。
 \end{proof}
 
+次に、有理数の時刻 $t$（$0 \le t \le 1$）における「正しい丸め」と「中継点」を正確に定義します。
+
+\begin{definition}[時刻 $t$ の正しい丸めと中継点 $Z_Q$]\label{def:relay}
+$t$ を $0 \le t \le 1$ を満たす有理数（分数または整数）とする。$K+1$ 枚の $I \times J$ 整数平面マス目の組 $Q = (Q_0, Q_1, \dots, Q_K)$ が、すべての切れ目番号 $\ell \in \{0, 1, \dots, K\}$ について次の2条件を満たすとき、$Q$ を\textbf{時刻 $t$ の正しい丸め}とよぶ：
+\begin{enumerate}[label=(\alph*),nosep]
+  \item すべての行 $i$（$1 \le i \le I$）と列 $j$（$1 \le j \le J$）について、$\floor{t\,P_\ell(i, j)} \le Q_\ell(i, j) \le \ceil{t\,P_\ell(i, j)}$。
+  \item すべての行 $i$（$1 \le i \le I$）で $\sum_{j'=1}^{J} Q_\ell(i, j') = 0$、かつすべての列 $j$（$1 \le j \le J$）で $\sum_{i'=1}^{I} Q_\ell(i', j) = 0$。
+\end{enumerate}
+また、このような組 $Q$ から定まる大きさ $I \times J \times K$ の立体の数表 $Z_Q$ を、各マス $(i, j, k)$（$1 \le i \le I,\ 1 \le j \le J,\ 1 \le k \le K$）について
+\begin{equation}\label{eq:ZQ}
+  Z_Q(i, j, k) \;=\; X(i, j, k) + Q_k(i, j) - Q_{k-1}(i, j)
+\end{equation}
+で定め、$Z_Q$ を\textbf{$Q$ が定める時刻 $t$ の中継点}とよぶ。
+\end{definition}
+
+まず、切れ目 $0$ と切れ目 $K$ では何が起きるかを見ておきましょう。補題\ref{lem:P-prop}(1) より $P_0(i, j) = 0$ かつ $P_K(i, j) = 0$ なので、どんな時刻 $t$ でも $t\,P_0(i, j) = 0$、$t\,P_K(i, j) = 0$ です。$\floor{0} = \ceil{0} = 0$ ですから、定義\ref{def:relay}(a) より自動的にすべての位置 $(i, j)$ で
+\begin{equation}\label{eq:Q-ends-zero}
+  Q_0(i, j) \;=\; 0 \qquad\text{かつ}\qquad Q_K(i, j) \;=\; 0
+\end{equation}
+となります。さらに、切り捨てと切り上げの誤差が必ず $1$ 未満になること、そして中継点 $Z_Q$ がすべての連続シート区間で $-1$ 以上になることを証明します。
+
+\begin{lemma}[切り捨て・切り上げの誤差は $1$ 未満]\label{lem:round-err}
+任意の実数 $x$ と整数 $q$ について、$\floor{x} \le q \le \ceil{x}$ が成り立つならば、$-1 < q - x < 1$ である。
+\end{lemma}
+\begin{proof}
+$x$ が整数のときは $\floor{x} = \ceil{x} = x$ なので $q = x$ となり、$q - x = 0$ は $-1 < 0 < 1$ を満たします。
+$x$ が整数でないときは、切り捨てと切り上げの定義から $\floor{x} < x < \floor{x} + 1 = \ceil{x}$ が成り立ちます。仮定より $q$ は整数なので $q = \floor{x}$ または $q = \floor{x} + 1$ です。
+\begin{itemize}[nosep]
+  \item $q = \floor{x}$ のとき：$x < \floor{x} + 1 = q + 1$ より $q - x > -1$ であり、$q = \floor{x} < x$ より $q - x < 0 < 1$ です。
+  \item $q = \floor{x} + 1$ のとき：$q - 1 = \floor{x} < x$ より $q - x < 1$ であり、$x < \floor{x} + 1 = q$ より $q - x > 0 > -1$ です。
+\end{itemize}
+いずれの場合も $-1 < q - x < 1$ が成り立ちます。
+\end{proof}
+
+\begin{lemma}[中継点の存在・両端の一致・連続シート和の $-1$ 安全性]\label{lem:relay-safe}
+任意の有理数 $t$（$0 \le t \le 1$）に対して次が成り立つ。
+\begin{enumerate}[label=(\arabic*),nosep]
+  \item 時刻 $t$ の正しい丸め $Q = (Q_0, Q_1, \dots, Q_K)$ が少なくとも1つ存在する。特に $t = 0$ の正しい丸めは「すべての $\ell, i, j$ で $Q_\ell(i, j) = 0$」ただ1つでその中継点は $Z_Q = X$ であり、$t = 1$ の正しい丸めは「すべての $\ell, i, j$ で $Q_\ell(i, j) = P_\ell(i, j)$」ただ1つでその中継点は $Z_Q = Y$ である。
+  \item 時刻 $t$ の任意の正しい丸め $Q$ が定める中継点 $Z_Q$ は、すべてのマスが整数で、$X$ と3種類の合計 (A)(B)(C) がすべて等しい。
+  \item 時刻 $t$ の任意の正しい丸め $Q$ と、任意のシート番号 $a, b$（$1 \le a \le b \le K$）、任意の位置 $(i, j)$（$1 \le i \le I,\ 1 \le j \le J$）について、
+  \begin{equation}\label{eq:contiguous-ge-m1}
+    \sum_{k=a}^{b} Z_Q(i, j, k) \;\ge\; -1
+  \end{equation}
+  が成り立つ。特に、すべての $(i, j)$ と $k$（$1 \le k \le K$）で $Z_Q(i, j, k) \ge -1$ であり、かつ $1 \le k \le K-1$ のとき隣り合う2枚の同じ位置の和も $Z_Q(i, j, k) + Z_Q(i, j, k+1) \ge -1$ である。
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) 各切れ目番号 $\ell \in \{0, 1, \dots, K\}$ に対し、平面マス目 $R_\ell$ を $R_\ell(i, j) = t\,P_\ell(i, j)$ で定めると、補題\ref{lem:P-prop}(3) より $\sum_{j'=1}^{J} R_\ell(i, j') = t \sum_{j'=1}^{J} P_\ell(i, j') = 0$ かつ $\sum_{i'=1}^{I} R_\ell(i', j) = 0$ です。よって平面マス目の定理I（定理\ref{thm:planar1}）を各 $R_\ell$ に適用すれば、定義\ref{def:relay}(a)(b) を満たす整数マス目 $Q_\ell$ が各 $\ell$ ごとに得られます。
+$t = 0$ のときは $0 \cdot P_\ell(i, j) = 0$ より $\floor{0} \le Q_\ell(i, j) \le \ceil{0}$ から $Q_\ell(i, j) = 0$ にただ1通りに決まり、式\eqref{eq:ZQ}より $Z_Q(i, j, k) = X(i, j, k) + 0 - 0 = X(i, j, k)$ です。
+$t = 1$ のときは $1 \cdot P_\ell(i, j) = P_\ell(i, j)$ が整数なので $\floor{P_\ell(i, j)} = \ceil{P_\ell(i, j)} = P_\ell(i, j)$ から $Q_\ell(i, j) = P_\ell(i, j)$ にただ1通りに決まり、式\eqref{eq:ZQ}と補題\ref{lem:P-prop}(2) より
+\[
+  Z_Q(i, j, k) \;=\; X(i, j, k) + P_k(i, j) - P_{k-1}(i, j) \;=\; X(i, j, k) + \bigl(Y(i, j, k) - X(i, j, k)\bigr) \;=\; Y(i, j, k)
+\]
+となります。
+
+(2) $X(i, j, k), Q_k(i, j), Q_{k-1}(i, j)$ はすべて整数なので $Z_Q(i, j, k)$ も整数です。行の合計は、定義\ref{def:relay}(b) で $\sum_{j=1}^{J} Q_k(i, j) = 0$ かつ $\sum_{j=1}^{J} Q_{k-1}(i, j) = 0$ であることから
+\[
+  \sum_{j=1}^{J} Z_Q(i, j, k) \;=\; \sum_{j=1}^{J} X(i, j, k) + \sum_{j=1}^{J} Q_k(i, j) - \sum_{j=1}^{J} Q_{k-1}(i, j) \;=\; \sum_{j=1}^{J} X(i, j, k)
+\]
+となり、列の合計も同様に $\sum_{i=1}^{I} Z_Q(i, j, k) = \sum_{i=1}^{I} X(i, j, k)$ です。串刺しの合計は、$k = 1$ から $K$ まで足すと隣り合う $+Q_k(i, j)$ と $-Q_k(i, j)$（$1 \le k \le K-1$）がすべて打ち消し合い、式\eqref{eq:Q-ends-zero}より
+\[
+  \sum_{k=1}^{K} Z_Q(i, j, k) \;=\; \sum_{k=1}^{K} X(i, j, k) + Q_K(i, j) - Q_0(i, j) \;=\; \sum_{k=1}^{K} X(i, j, k) + 0 - 0 \;=\; \sum_{k=1}^{K} X(i, j, k)
+\]
+となって $X$ と一致します。
+
+(3) $1 \le a \le b \le K$ と位置 $(i, j)$ を固定します。(2) と同じ打ち消し合いにより、$k = a$ から $b$ までの和は
+\[
+  \sum_{k=a}^{b} Z_Q(i, j, k) \;=\; \sum_{k=a}^{b} X(i, j, k) + Q_b(i, j) - Q_{a-1}(i, j)
+\]
+です。一方、補題\ref{lem:P-prop}(2) を $k = a$ から $b$ まで足すと
+\[
+  P_b(i, j) - P_{a-1}(i, j) \;=\; \sum_{k=a}^{b} \bigl(Y(i, j, k) - X(i, j, k)\bigr) \;=\; \sum_{k=a}^{b} Y(i, j, k) - \sum_{k=a}^{b} X(i, j, k)
+\]
+なので、両辺を $t$ 倍して移行すると $\sum_{k=a}^{b} X(i, j, k) = \sum_{k=a}^{b} \bigl((1-t)X(i, j, k) + tY(i, j, k)\bigr) - t\,P_b(i, j) + t\,P_{a-1}(i, j)$ となります。これを上の式に代入すると、
+\begin{align*}
+  \sum_{k=a}^{b} Z_Q(i, j, k)
+  \;=\;{}& \sum_{k=a}^{b} \bigl((1 - t)\,X(i, j, k) + t\,Y(i, j, k)\bigr) \\
+         & + \bigl(Q_b(i, j) - t\,P_b(i, j)\bigr) - \bigl(Q_{a-1}(i, j) - t\,P_{a-1}(i, j)\bigr)
+\end{align*}
+が得られます。ここで右辺の3つの項を評価します：
+\begin{itemize}[nosep]
+  \item 第1項は、$1 - t \ge 0,\ t \ge 0,\ X(i, j, k) \ge 0,\ Y(i, j, k) \ge 0$ より $0$ 以上です。
+  \item 第2項は、定義\ref{def:relay}(a) と補題\ref{lem:round-err}（$x = t\,P_b(i, j),\ q = Q_b(i, j)$）より $-1$ より真に大きい（$Q_b(i, j) - t\,P_b(i, j) > -1$）です。
+  \item 第3項で引いている数は、同じく補題\ref{lem:round-err}（$x = t\,P_{a-1}(i, j),\ q = Q_{a-1}(i, j)$）より $1$ より真に小さい（$Q_{a-1}(i, j) - t\,P_{a-1}(i, j) < 1$、すなわち $-\bigl(Q_{a-1}(i, j) - t\,P_{a-1}(i, j)\bigr) > -1$）です。
+\end{itemize}
+したがって3つを合わせると
+\[
+  \sum_{k=a}^{b} Z_Q(i, j, k) \;>\; 0 + (-1) + (-1) \;=\; -2
+\]
+となります。左辺 $\sum_{k=a}^{b} Z_Q(i, j, k)$ は整数の和なので整数です。$-2$ より真に大きい整数は $-1$ 以上なので、式\eqref{eq:contiguous-ge-m1}が成り立ちます。最後に $a = k,\ b = k$ とおけば $Z_Q(i, j, k) \ge -1$ が得られ、$a = k,\ b = k+1$ とおけば $Z_Q(i, j, k) + Z_Q(i, j, k+1) \ge -1$ が得られます。
+\end{proof}
+
+\subsection{ステップ2：区切りの時刻と中点での共通性}
+
+次に、第\ref{sec:ideas}節のアイディア2（図\ref{fig:midpoint-band}）の通り、$t\,P_\ell(i, j)$ が整数になる時刻をすべて集めて区間 $[0, 1]$ を区切ります。
+
+\begin{definition}[区切りの時刻 $t_0, t_1, \dots, t_M$]\label{def:time-grid}
+$P_\ell(i, j) \ne 0$ となるすべての切れ目番号 $\ell \in \{0, 1, \dots, K\}$ と位置 $(i, j)$（$1 \le i \le I,\ 1 \le j \le J$）について、$|P_\ell(i, j)|$ を分母とする $0$ 以上 $1$ 以下の分数
+\[
+  \frac{0}{|P_\ell(i, j)|},\quad \frac{1}{|P_\ell(i, j)|},\quad \frac{2}{|P_\ell(i, j)|},\quad \dots,\quad \frac{|P_\ell(i, j)|}{|P_\ell(i, j)|}
+\]
+をすべて集め、それに $0$ と $1$ を加える（同じ値の分数は1つにまとめる）。これらは有限個の有理数なので、小さい順に並べたものを
+\[
+  0 = t_0 < t_1 < t_2 < \dots < t_M = 1 \qquad (M \ge 1)
+\]
+と書く。これを\textbf{区切りの時刻}とよぶ。
+\end{definition}
+
+$P_\ell(i, j) \ne 0$ のとき、$0 \le t \le 1$ で $t\,P_\ell(i, j)$ が整数 $n$ になるのは $t = \frac{n}{P_\ell(i, j)} = \frac{|n|}{|P_\ell(i, j)|}$（$0 \le |n| \le |P_\ell(i, j)|$）のとき、すなわち定義\ref{def:time-grid}の区切りの時刻のいずれかに一致するときだけです。したがって、\textbf{隣り合う区切りの両端を除いた区間 $t_s < t < t_{s+1}$ の中では、$P_\ell(i, j) \ne 0$ であるどの $t\,P_\ell(i, j)$ も決して整数になりません}。このことから次の補題が従います。
+
+\begin{lemma}[隣り合う区切りの丸めは中点 $t^*$ で両方とも正しい]\label{lem:midpoint-common}
+$s \in \{0, 1, \dots, M-1\}$ を任意にとり、中点の時刻を $t^* = \frac{1}{2}(t_s + t_{s+1})$ とおく。このとき、時刻 $t_s$ の任意の正しい丸め $Q^{(s)}$ も、時刻 $t_{s+1}$ の任意の正しい丸め $Q^{(s+1)}$ も、どちらも\textbf{時刻 $t^*$ の正しい丸め}である。
+\end{lemma}
+\begin{proof}
+定義\ref{def:relay}(b)（各行の合計と各列の合計が $0$ であること）は時刻 $t$ に無関係なので、最初から満たされています。よって定義\ref{def:relay}(a)、すなわち各 $\ell, i, j$ について
+\[
+  \floor{t^*\,P_\ell(i, j)} \le Q^{(s)}_\ell(i, j) \le \ceil{t^*\,P_\ell(i, j)}
+  \quad\text{および}\quad
+  \floor{t^*\,P_\ell(i, j)} \le Q^{(s+1)}_\ell(i, j) \le \ceil{t^*\,P_\ell(i, j)}
+\]
+を示せば十分です。$\ell, i, j$ を1組固定し、$p = P_\ell(i, j)$ と書きます。
+
+\begin{itemize}[nosep]
+  \item $p = 0$ のとき：$t_s p = t_{s+1} p = t^* p = 0$ なので、$Q^{(s)}_\ell(i, j) = Q^{(s+1)}_\ell(i, j) = 0$ であり、$\floor{0} \le 0 \le \ceil{0}$ を満たします。
+  \item $p \ne 0$ のとき：$t_s < t^* < t_{s+1}$ なので、直前で確認した通り $t^* p$ は整数ではありません。整数 $u = \floor{t^* p}$ とおくと、$\ceil{t^* p} = u + 1$ であり、$u < t^* p < u + 1$ です。
+  ここで $t_s p$ が $u \le t_s p \le u + 1$ を満たすことを確かめます。もし $t_s p < u$ だったとすると、$t$ を $t_s$ から $t^*$ まで動かすとき $t p$ は $t_s p$（$u$ より小）から $t^* p$（$u$ より大）へ一次式で連続に増えるので、ちょうど $t_0^* = \frac{u}{p}$ が $t_s < t_0^* < t^*$ を満たし、区間 $t_s < t < t_{s+1}$ の途中で $t_0^* p = u$（整数！）となって区切りの定義に矛盾します。同様に $t_s p > u + 1$ としても、$t_s < \frac{u+1}{p} < t^*$ で整数 $u+1$ をとってしまい矛盾します。
+  したがって $u \le t_s p \le u + 1$ が成り立ちます。$u$ と $u+1$ は整数なので、$u \le \floor{t_s p}$ かつ $\ceil{t_s p} \le u + 1$ です。$Q^{(s)}$ は時刻 $t_s$ の正しい丸めなので $\floor{t_s p} \le Q^{(s)}_\ell(i, j) \le \ceil{t_s p}$ を満たし、つなげると
+  \[
+    \floor{t^* p} \;=\; u \;\le\; \floor{t_s p} \;\le\; Q^{(s)}_\ell(i, j) \;\le\; \ceil{t_s p} \;\le\; u + 1 \;=\; \ceil{t^* p}
+  \]
+  が得られます。$t_{s+1} p$ についてもまったく同じ理由で $u \le t_{s+1} p \le u + 1$ が成り立ち、$\floor{t^* p} \le Q^{(s+1)}_\ell(i, j) \le \ceil{t^* p}$ が得られます。\qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{ステップ3：切れ目を1つずつ取りかえて主定理を完成させる}
+
+同じ時刻 $t^*$ の2つの正しい丸め $Q$ と $Q'$ が手に入ったら、切れ目 $1, 2, \dots, K-1$ の順番に1枚ずつマス目を $Q_\ell$ から $Q'_\ell$ に取りかえます。その途中の状態を正確に書き下しましょう。
+
+\begin{lemma}[1切れ目ずつの取りかえ]\label{lem:one-boundary}
+$Q = (Q_0, Q_1, \dots, Q_K)$ と $Q' = (Q'_0, Q'_1, \dots, Q'_K)$ をどちらも同じ有理時刻 $t^*$（$0 \le t^* \le 1$）の正しい丸めとする。各番号 $m \in \{0, 1, \dots, K\}$ に対して、混ぜ合わせた $K+1$ 枚のマス目の組 $H^{[m]} = (H^{[m]}_0, H^{[m]}_1, \dots, H^{[m]}_K)$ を
+\[
+  H^{[m]}_b(i, j) \;=\;
+  \begin{cases}
+    Q'_b(i, j) & (0 \le b \le m\ \text{のとき}),\\
+    Q_b(i, j)  & (m + 1 \le b \le K\ \text{のとき})
+  \end{cases}
+\]
+と定める。このとき次が成り立つ：
+\begin{enumerate}[label=(\arabic*),nosep]
+  \item $H^{[0]} = Q$ であり、また $K \ge 1$ より $H^{[K-1]} = H^{[K]} = Q'$ である。
+  \item すべての $m \in \{0, 1, \dots, K\}$ について、$H^{[m]}$ は時刻 $t^*$ の正しい丸めである。
+  \item $1 \le \ell \le K-1$ とし、$I \times J$ の平面マス目 $\Delta$ を $\Delta(i, j) = Q'_\ell(i, j) - Q_\ell(i, j)$ で定める。このとき、
+  \begin{itemize}[nosep]
+    \item すべての位置 $(i, j)$ で $\Delta(i, j)$ は $-1, 0, +1$ のいずれかであり、すべての行 $i$ で $\sum_{j'=1}^{J} \Delta(i, j') = 0$、すべての列 $j$ で $\sum_{i'=1}^{I} \Delta(i', j) = 0$ である。
+    \item 2つの中継点 $Z_{H^{[\ell-1]}}$ と $Z_{H^{[\ell]}}$ を比べると、シート $\ell$ とシート $\ell+1$ 以外のすべてのシート $k$（$k \ne \ell,\ k \ne \ell+1$）では $Z_{H^{[\ell]}}(i, j, k) = Z_{H^{[\ell-1]}}(i, j, k)$ であり、シート $\ell$ とシート $\ell+1$ ではすべての位置 $(i, j)$ で
+    \[
+      Z_{H^{[\ell]}}(i, j, \ell) = Z_{H^{[\ell-1]}}(i, j, \ell) + \Delta(i, j), \qquad
+      Z_{H^{[\ell]}}(i, j, \ell+1) = Z_{H^{[\ell-1]}}(i, j, \ell+1) - \Delta(i, j)
+    \]
+    が成り立つ。
+  \end{itemize}
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) 式\eqref{eq:Q-ends-zero}よりすべての位置 $(i, j)$ で $Q_0(i, j) = Q'_0(i, j) = 0$ かつ $Q_K(i, j) = Q'_K(i, j) = 0$ です。よって $H^{[0]}$ は $b=0$ で $Q'_0 = Q_0$、$b \ge 1$ で $Q_b$ なので $Q$ と完全に一致します。同様に $H^{[K-1]}$ は $b \le K-1$ で $Q'_b$、$b = K$ で $Q_K = Q'_K$ なので $Q'$ と完全に一致します。
+
+(2) 定義\ref{def:relay}の条件 (a)(b) は切れ目番号 $b$ ごとに独立に決まる条件です。各 $b$ について $H^{[m]}_b$ は $Q'_b$ か $Q_b$ のどちらかそのものであり、$Q'$ も $Q$ も時刻 $t^*$ の正しい丸めなので、$H^{[m]}$ もすべての $b$ で条件 (a)(b) を満たします。
+
+(3) $Q_\ell(i, j)$ と $Q'_\ell(i, j)$ はどちらも整数で、同じ区間 $[\floor{t^* P_\ell(i, j)},\ \ceil{t^* P_\ell(i, j)}]$ に入っています。任意の数の切り上げと切り捨ての差 $\ceil{x} - \floor{x}$ は $0$（$x$ が整数のとき）または $1$（$x$ が整数でないとき）なので、同じ区間に入る2つの整数の差 $\Delta(i, j) = Q'_\ell(i, j) - Q_\ell(i, j)$ は必ず $-1, 0, +1$ のどれかです。また行の合計も $\sum_{j'=1}^{J} \Delta(i, j') = \sum_{j'=1}^{J} Q'_\ell(i, j') - \sum_{j'=1}^{J} Q_\ell(i, j') = 0 - 0 = 0$ であり、列の合計も同様に $0$ です。
+
+最後に中継点の式\eqref{eq:ZQ}を見比べると、$H^{[\ell-1]}$ と $H^{[\ell]}$ で値が違う切れ目は $b = \ell$ だけ（$H^{[\ell-1]}_\ell = Q_\ell$ に対し $H^{[\ell]}_\ell = Q'_\ell$）です。式 $Z_H(i, j, k) = X(i, j, k) + H_k(i, j) - H_{k-1}(i, j)$ の中に番号 $\ell$ の切れ目が現れるのは、$k = \ell$（$+H_\ell(i, j)$ として現れる）と $k = \ell + 1$（$-H_\ell(i, j)$ として現れる）の2枚のシートだけです。したがって、
+\begin{itemize}[nosep]
+  \item $k = \ell$ では $H^{[\ell]}_\ell(i, j) - H^{[\ell-1]}_\ell(i, j) = Q'_\ell(i, j) - Q_\ell(i, j) = +\Delta(i, j)$ だけ増え、
+  \item $k = \ell + 1$ では $-\bigl(H^{[\ell]}_\ell(i, j) - H^{[\ell-1]}_\ell(i, j)\bigr) = -\Delta(i, j)$ だけ変化し、
+  \item それ以外のすべてのシート $k$ では $H_k$ も $H_{k-1}$ も同じなので値は一切変わりません。\qedhere
+\end{itemize}
+\end{proof}
+
+これで、定理\ref{thm:main}を完成させる準備がすべて整いました！
+
+\begin{proof}[定理\ref{thm:main}（主定理）の証明（平面マス目の定理I・IIを使って）]
+定義\ref{def:time-grid}の区切りの時刻 $0 = t_0 < t_1 < \dots < t_M = 1$ をとります。
+各 $s \in \{0, 1, \dots, M\}$ について、補題\ref{lem:relay-safe}(1) により時刻 $t_s$ の正しい丸め $Q^{(s)}$ を1つ選びます。補題\ref{lem:relay-safe}(1) より、最初の中継点は $Z_{Q^{(0)}} = X$、最後の中継点は $Z_{Q^{(M)}} = Y$ です。したがって、各 $s \in \{0, 1, \dots, M-1\}$ ごとに、中継点 $Z_{Q^{(s)}}$ から次の中継点 $Z_{Q^{(s+1)}}$ へ、途中の全マスを $-1$ 以上に保つ基本移動の有限列を作れれば、それらを $s = 0, 1, \dots, M-1$ の順にすべてつなげることで $X$ から $Y$ への求める基本移動の列が得られます。
+
+そこで $s \in \{0, 1, \dots, M-1\}$ を1つ固定し、$Q = Q^{(s)}$、$Q' = Q^{(s+1)}$、$t^* = \frac{1}{2}(t_s + t_{s+1})$ とおきます。
+補題\ref{lem:midpoint-common}より、$Q$ と $Q'$ はどちらも同じ時刻 $t^*$ の正しい丸めです。
+補題\ref{lem:one-boundary}の並び $H^{[0]}, H^{[1]}, \dots, H^{[K-1]}$ をとると、$Z_{H^{[0]}} = Z_Q = Z_{Q^{(s)}}$ かつ $Z_{H^{[K-1]}} = Z_{Q'} = Z_{Q^{(s+1)}}$ です（もし $K = 1$ なら $H^{[0]} = H^{[K-1]}$ なので $Z_{Q^{(s)}} = Z_{Q^{(s+1)}}$ であり、基本移動 $0$ 回でつながっています）。
+
+$K \ge 2$ のとき、各切れ目番号 $\ell = 1, 2, \dots, K-1$ について、表 $Z_{H^{[\ell-1]}}$ から表 $Z_{H^{[\ell]}}$ へ基本移動で移る手順を作ります。
+2枚の $I \times J$ 整数平面マス目 $A, B$ と差のマス目 $\Delta$ を、各位置 $(i, j)$（$1 \le i \le I,\ 1 \le j \le J$）について
+\[
+  A(i, j) = Z_{H^{[\ell-1]}}(i, j, \ell), \qquad
+  B(i, j) = Z_{H^{[\ell-1]}}(i, j, \ell+1), \qquad
+  \Delta(i, j) = Q'_\ell(i, j) - Q_\ell(i, j)
+\]
+と定めます。ここで平面マス目の定理II（定理\ref{thm:planar2}）の仮定 (a)(b) を点検します：
+\begin{itemize}[nosep]
+  \item 補題\ref{lem:one-boundary}(3) より、$\Delta(i, j) \in \{-1, 0, +1\}$ であり、すべての行・列の合計が $0$ です（仮定 (a)）。
+  \item 補題\ref{lem:one-boundary}(2) より $H^{[\ell-1]}$ は時刻 $t^*$ の正しい丸めなので、補題\ref{lem:relay-safe}(3) を $Z_{H^{[\ell-1]}}$ のシート $\ell$ とシート $\ell+1$ に適用すると、すべての位置 $(i, j)$ で
+  \[
+    A(i, j) \ge -1, \qquad B(i, j) \ge -1, \qquad A(i, j) + B(i, j) \ge -1
+  \]
+  が成り立ちます。
+  \item 同じく補題\ref{lem:one-boundary}(2)(3) より $H^{[\ell]}$ も時刻 $t^*$ の正しい丸めであり、$Z_{H^{[\ell]}}(i, j, \ell) = A(i, j) + \Delta(i, j)$ かつ $Z_{H^{[\ell]}}(i, j, \ell+1) = B(i, j) - \Delta(i, j)$ です。よって補題\ref{lem:relay-safe}(3) を $Z_{H^{[\ell]}}$ に適用すると、すべての位置 $(i, j)$ で
+  \[
+    A(i, j) + \Delta(i, j) \ge -1, \qquad B(i, j) - \Delta(i, j) \ge -1
+  \]
+  も成り立ちます（以上で仮定 (b) の5つの不等式がすべてそろいました！）。
+\end{itemize}
+
+したがって平面マス目の定理II（定理\ref{thm:planar2}）により、シート $k_1 = \ell$ とシート $k_2 = \ell+1$ の間の基本移動の有限列があって、1回ごとにシート $\ell$ とシート $\ell+1$ のすべての位置 $(i, j)$ の値を $-1$ 以上に保ったまま、2枚を $Z_{H^{[\ell]}}$ のシート $\ell, \ell+1$ に一致させることができます。
+その間、$\ell, \ell+1$ 以外のシート $k$ は一度も変化せず、最初は $Z_{H^{[\ell-1]}}(i, j, k) \ge -1$ であり、しかも補題\ref{lem:one-boundary}(3) より最初から $Z_{H^{[\ell]}}(i, j, k)$ と一致しています。ゆえに1回ごとの基本移動の直後の立体の表は、全シート・全位置で $-1$ 以上に保たれたまま $Z_{H^{[\ell]}}$ に到着します。
+
+これを $\ell = 1, 2, \dots, K-1$ の順に連結し、さらに $s = 0, 1, \dots, M-1$ の順に連結すれば、$X$ から $Y$ に至る有限個の基本移動の列ですべての途中表の全マスが $-1$ 以上であるものが得られます。
+\end{proof}
+
+残る仕事は、部品として使った\textbf{平面マス目の定理I（定理\ref{thm:planar1}）}と\textbf{平面マス目の定理II（定理\ref{thm:planar2}）}の2つを証明することだけです。続く第\ref{sec:standalone1}節と第\ref{sec:standalone2}節で、それぞれ1つずつ完全に証明します。
+
+\newpage
 %======================================================================
-\section{例：$0$ 以上では動けない表を2手で結ぶ}\label{sec:example}
+\section{【独立して読める節1】平面マス目の定理I：合計 $0$ を保った分数の整数化}\label{sec:standalone1}
 %======================================================================
 
-例\ref{ex:isolated}の $X, Y$ に、証明の手順をそのまま当てはめます。$K=2$ なので、取りかえる移動量は切れ目 $1$ のものだけです。
+\begin{standalonebox}[この節の独立性について]
+この第\ref{sec:standalone1}節は、第\ref{sec:problem}〜\ref{sec:assembly}節を読んでいなくても\textbf{この節だけで最初から最後まで独立して読める}ように書かれています。立体の数表は一切登場せず、「縦 $I$ 行・横 $J$ 列の平面のマス目1枚」だけのパズルとして定理\ref{thm:planar1}を証明します。
+\end{standalonebox}
 
-\paragraph{移動量。} $Y$ の切れ目 $1$ での移動量 $P_1(i,j) = Y(i,j,1) - X(i,j,1)$ は次のマス目です（$P_0(i,j) = P_2(i,j) = 0$）。
-各マスは $0$ か $\pm1$ なので、区切りの時刻は $0$ と $1$ だけ。$t^* = \frac12$ です。
+\subsection{この節で使う言葉とゴール}
 
-\begin{center}
-\begin{tikzpicture}
-  \node at (-1.2,-0.9) {$P_1(i,j)$：};
-  \tgrid{0}{0}{{0,-1,1},{1,0,-1},{-1,1,0}}
+$I, J$ を $1$ 以上の整数とします。縦に $I$ 行（上から $1, 2, \dots, I$ 行目）、横に $J$ 列（左から $1, 2, \dots, J$ 列目）並んだマス目を\textbf{$I \times J$ の平面マス目}とよび、$i$ 行目・$j$ 列目のマスを\textbf{マス $(i, j)$}、そこに書かれた数を $R(i, j)$ のように書きます。また、実数 $x$ に対して、$x$ 以下の最大の整数を $\floor{x}$（\textbf{切り捨て}）、$x$ 以上の最小の整数を $\ceil{x}$（\textbf{切り上げ}）と書きます（たとえば $\floor{0.7}=0,\ \ceil{0.7}=1,\ \floor{-0.3}=-1,\ \ceil{-0.3}=0,\ \floor{2}=\ceil{2}=2$）。
+
+\begin{goalbox}[この節で証明するゴール（定理\ref{thm:planar1}の再掲）]
+各マス $R(i, j)$ に分数（整数を含む有理数）が書かれた $I \times J$ の平面マス目 $R$ が、すべての行 $i$（$1 \le i \le I$）で横一列の和 $R(i, 1) + R(i, 2) + \dots + R(i, J) = \sum_{j=1}^{J} R(i, j) = 0$、すべての列 $j$（$1 \le j \le J$）で縦一列の和 $R(1, j) + R(2, j) + \dots + R(I, j) = \sum_{i=1}^{I} R(i, j) = 0$ を満たしているとする。このとき、すべてのマス $Q(i, j)$ が整数である $I \times J$ の平面マス目 $Q$ であって、
+\begin{enumerate}[label=(\alph*),nosep]
+  \item すべてのマス $(i, j)$ で $\floor{R(i, j)} \le Q(i, j) \le \ceil{R(i, j)}$（各マスをもとの数の切り捨てか切り上げにする）、
+  \item すべての行 $i$ で $\sum_{j=1}^{J} Q(i, j) = 0$、かつすべての列 $j$ で $\sum_{i=1}^{I} Q(i, j) = 0$（行・列の合計も $0$ のまま保つ）
+\end{enumerate}
+を満たすものが存在する。
+\end{goalbox}
+
+\subsection{直感的なアイディアと具体例：分数マスをたどると必ず「輪」ができる！}
+
+各マスの数 $W(i, j)$ を、最初は $W(i, j) = R(i, j)$ としてスタートし、行の合計・列の合計を $0$ に保ったまま少しずつ数を動かして、整数でないマス（これを\textbf{分数マス}とよびます）を1つずつ整数に変えていく方法を考えます。
+
+なぜいつでも動かせるのでしょうか？ 次の2つの観察がすべての鍵です：
+\begin{enumerate}[nosep]
+  \item \textbf{分数マスは1人ぼっちでは存在できない：} もしある行に分数マスがたった1個しかなく、その行の他のマスが全部整数だったら、「整数たちの和 $+$ 整数でない分数1個」はその行の合計 $0$（整数！）になりえません。だから、\textbf{分数マスがある行には、必ず別の分数マスがもう1個以上あります}。まったく同じ理由で、\textbf{分数マスがある列にも、必ず別の分数マスがもう1個以上あります}。
+  \item \textbf{縦・横交互に分数マスをたどると、必ず「輪」が閉じる：} 分数マスから出発して「同じ列の別の分数マスへ縦に進む $\to$ 同じ行の別の分数マスへ横に進む $\to$ 縦に進む $\to \dots$」と歩いていくと、(1) のおかげで決して行き止まりになりません。マス目は有限個しかないので、いつか必ず前に通った行または列に戻ってきて、縦・横交互に1周する\textbf{輪}が見つかります。その輪の上のマスに順番に $+, -, +, -, \dots$ と交互に印をつけ、$+$ のマスに同じ正の数 $\varepsilon$ を足し、$-$ のマスから $\varepsilon$ を引けば、どの行でもどの列でも $+\varepsilon$ と $-\varepsilon$ が打ち消し合って\textbf{行・列の合計は $0$ のまま}です！そして輪の中のどれか1マスがちょうど整数にぶつかった瞬間に止めれば、分数マスの個数が確実に減ります！
+\end{enumerate}
+
+具体的な $3 \times 3$ のマス目で、この手順が2回で完了する様子を見てみましょう（図\ref{fig:rounding-2step}）。
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  % Step 0
+  \begin{scope}[shift={(0,0)}]
+    \draw[blue!22,line width=5pt,line join=round]
+      (1.7,-0.34)--(1.7,-1.02)--(0.34,-1.02)--(0.34,-1.7)--(1.02,-1.7)--(1.02,-0.34)--cycle;
+    \sgrid{0}{0}{{0,{-\tfrac{2}{3}},{\tfrac{2}{3}}},{{\tfrac{1}{3}},0,{-\tfrac{1}{3}}},{{-\tfrac{1}{3}},{\tfrac{2}{3}},{-\tfrac{1}{3}}}}
+    \node[font=\footnotesize,align=center] at (1.02,-2.72) {最初 $W=R$（分数マス7個）\\青い6マスの輪で\\$\varepsilon=\frac{1}{3}$ だけ動かす};
+  \end{scope}
+
+  \node at (3.37,-1.02) {$\Longrightarrow$};
+
+  % Step 1
+  \begin{scope}[shift={(4.7,0)}]
+    \draw[orange!25,line width=5pt,line join=round]
+      (1.02,-0.34)--(1.7,-0.34)--(1.7,-1.7)--(1.02,-1.7)--cycle;
+    \sgrid{0}{0}{{0,{-\tfrac{1}{3}},{\tfrac{1}{3}}},{0,0,0},{{0},{\tfrac{1}{3}},{-\tfrac{1}{3}}}}
+    \node[font=\footnotesize,align=center] at (1.02,-2.72) {1回目の後（分数マス4個）\\オレンジ4マスの輪で\\$\varepsilon=\frac{1}{3}$ だけ動かす};
+  \end{scope}
+
+  \node at (8.07,-1.02) {$\Longrightarrow$};
+
+  % Step 2
+  \begin{scope}[shift={(9.4,0)}]
+    \sgrid{0}{0}{{0,0,0},{0,0,0},{0,0,0}}
+    \node[font=\footnotesize,align=center] at (1.02,-2.72) {2回目の後：完成した $Q$\\全マスが整数になり\\全行・全列の和も $0$};
+  \end{scope}
 \end{tikzpicture}
-\end{center}
+\caption{定理\ref{thm:planar1}の具体的な動き。左のマス目 $R$ はどの行・列の合計も $0$。青い6マスの輪に沿って $(1,3)$ に $-\frac{1}{3}$、$(2,3)$ に $+\frac{1}{3}$、$(2,1)$ に $-\frac{1}{3}$、$(3,1)$ に $+\frac{1}{3}$、$(3,2)$ に $-\frac{1}{3}$、$(1,2)$ に $+\frac{1}{3}$ を加えると、2行目と1列目の3マスが一気に整数 $0$ になる（中央）。残った4つの分数マスの輪（オレンジ）に沿って $\frac{1}{3}$ 動かすと、すべてのマスが切り捨て・切り上げの範囲内の整数になる（右）。}
+\label{fig:rounding-2step}
+\end{figure}
 
-時刻 $t^*=\frac12$ の箱は、$P_1(i,j)=+1$ のマスでは $[0,1]$、$P_1(i,j)=-1$ のマスでは $[-1,0]$、対角線では $[0,0]$ です。
-$Q^{(0)}_1(i,j)=0$ も $Q^{(1)}_1(i,j)=P_1(i,j)$ もこの箱に入っています（命題B3、補題\ref{lem:mid}のとおり）。
+\subsection{平面マス目の定理Iの完全な証明}
 
-\paragraph{輪に分ける。} $\Delta(i,j) = Q^{(1)}_1(i,j) - Q^{(0)}_1(i,j) = P_1(i,j)$。
-行1の $+1$ は列3、列3の $-1$ は行2、行2の $+1$ は列1、列1の $-1$ は行3、行3の $+1$ は列2、列2の $-1$ は行1、で戻ります。
-輪は1つで、$r = (1,2,3)$、$c = (3,1,2)$、長さ $6$（$m=3$）です（図\ref{fig:chord}の左）。
+上のアイディアに抜け漏れがないこと（「必ず自己交差のない輪が切り取れること」「途中で切り捨て・切り上げの範囲から絶対にはみ出さないこと」「有限回で必ず終わること」）をすべて厳密に証明します。
 
-\paragraph{弦で切る。} 弦は $e = (r_1, c_2) = (1,1)$。
-$A(i,j) = X(i,j,1)$、$B(i,j) = X(i,j,2)$ で、$A(e) = 0 \ge 0$ なので場合1：
-$C_1$（行 $1,2$・列 $3,1$）を先に、$C_2$（行 $1,3$・列 $1,2$）をあとに行います。
+\begin{proof}[定理\ref{thm:planar1}の証明]
+現在の平面マス目を $W$ と書き、初期状態をすべての $(i, j)$ で $W(i, j) = R(i, j)$ とします。このとき $W$ は次の3つの性質（\textbf{不変条件}）をすべて満たしています：
+\begin{enumerate}[label=(\roman*),nosep]
+  \item すべての行 $i$（$1 \le i \le I$）で $\sum_{j=1}^{J} W(i, j) = 0$、すべての列 $j$（$1 \le j \le J$）で $\sum_{i=1}^{I} W(i, j) = 0$。
+  \item $W(i, j)$ が整数であるマス $(i, j)$ では、$\floor{R(i, j)} \le W(i, j) \le \ceil{R(i, j)}$ が成り立つ。
+  \item $W(i, j)$ が整数でないマス（以下\textbf{分数マス}とよぶ）$(i, j)$ では、$R(i, j)$ 自身も整数ではなく、$\floor{R(i, j)} < W(i, j) < \ceil{R(i, j)}$ が成り立つ（したがって $\floor{W(i, j)} = \floor{R(i, j)}$ かつ $\ceil{W(i, j)} = \ceil{R(i, j)}$ である）。
+\end{enumerate}
+実際、初期状態 $W = R$ では、(i) は定理の仮定そのもの、(ii) は整数 $R(i, j)$ に対し $\floor{R(i, j)} = R(i, j) = \ceil{R(i, j)}$、(iii) は整数でない数 $R(i, j)$ に対し $\floor{R(i, j)} < R(i, j) < \ceil{R(i, j)}$ であることからすべて成り立っています。
 
-\begin{center}
+もし $W$ に分数マスが $0$ 個なら、すべてのマスが整数であり、(i)(ii) より $Q = W$ が定理の条件 (a)(b) をすべて満たします。そこで $W$ に分数マスが少なくとも1個あると仮定し、\textbf{不変条件 (i)(ii)(iii) をすべて保ったまま、分数マスの個数を少なくとも1個減らす1ステップの変形}を作ります。
+
+\medskip
+\noindent\textbf{第1段階：同じ行・同じ列には別の分数マスがある。}
+ある行 $i$ に分数マス $(i, j_0)$ があるとします。もし行 $i$ の他のマス $(i, j)$（$j \ne j_0$）がすべて整数であったとすると、(i) より
+\[
+  W(i, j_0) \;=\; -\sum_{\substack{1 \le j \le J \\ j \ne j_0}} W(i, j)
+\]
+となりますが、右辺は整数どうしの和に $-1$ を掛けたものなので整数となり、$(i, j_0)$ が分数マスであることに矛盾します。よって、分数マスを含むどの行にも分数マスは少なくとも2個あります。まったく同じ理由で、分数マスを含むどの列にも分数マスは少なくとも2個あります。
+
+\medskip
+\noindent\textbf{第2段階：分数マスだけを通る単純な輪を取り出す。}
+分数マスを1つ選んで $(r_1, c_1)$ とします。第1段階より、同じ列 $c_1$ に $r_2 \ne r_1$ となる別の分数マス $(r_2, c_1)$ が選べ、次に同じ行 $r_2$ に $c_2 \ne c_1$ となる別の分数マス $(r_2, c_2)$ が選べます。このように「直前と異なる行へ縦に移る」「直前と異なる列へ横に移る」を交互に続け、分数マスの列
+\[
+  (r_1, c_1) \xrightarrow{\text{縦}} (r_2, c_1) \xrightarrow{\text{横}} (r_2, c_2) \xrightarrow{\text{縦}} (r_3, c_2) \xrightarrow{\text{横}} \cdots
+\]
+を作っていきます（ここで毎回 $r_{p+1} \ne r_p$ かつ $c_{p+1} \ne c_p$ です）。行番号は $1, \dots, I$ の $I$ 種類、列番号は $1, \dots, J$ の $J$ 種類しかないので、最大でも $I + J + 1$ 歩以内に必ず「以前に登場した行番号」または「以前に登場した列番号」が再び現れます。初めて同じ行番号または同じ列番号が再び現れた瞬間で止めると、次の2通りのどちらかです：
+\begin{itemize}[nosep]
+  \item \textbf{横に移動して $(r_b, c_b)$ に着いた瞬間、列番号 $c_b$ が以前の列 $c_a$（$1 \le a < b$）と初めて一致したとき：}
+  横移動の約束から $c_{a+1} \ne c_a$ なので $b \ge a + 2$ であり、$m = b - a \ge 2$ です。また、この瞬間より前には行番号も列番号も一度も重複していないので、歩いた道を $(r_a, c_a)$ から $(r_b, c_b) = (r_b, c_a)$ まで逆向きにたどって
+  \begin{gather*}
+    \hat{r}_1 = r_a,\quad \hat{r}_2 = r_b,\quad \hat{r}_3 = r_{b-1},\quad \dots,\quad \hat{r}_m = r_{a+1}, \\
+    \hat{c}_1 = c_a,\quad \hat{c}_2 = c_{b-1},\quad \dots,\quad \hat{c}_m = c_{a+1}
+  \end{gather*}
+  とおくと、$\hat{r}_1, \dots, \hat{r}_m$ は互いに異なる $m$ 個の行番号、$\hat{c}_1, \dots, \hat{c}_m$ は互いに異なる $m$ 個の列番号になります。しかも $\hat{r}_{m+1} = \hat{r}_1$ と約束すれば、
+  \begin{itemize}[nosep]
+    \item $p = 1$ では $(\hat{r}_1, \hat{c}_1) = (r_a, c_a)$ と $(\hat{r}_2, \hat{c}_1) = (r_b, c_a) = (r_b, c_b)$ がどちらも歩いた道の上の分数マスであり、
+    \item $2 \le p \le m$ では $(\hat{r}_p, \hat{c}_p) = (r_{b-p+2}, c_{b-p+1})$ と $(\hat{r}_{p+1}, \hat{c}_p) = (r_{b-p+1}, c_{b-p+1})$ がどちらも歩いた道の上の分数マスになっています。
+  \end{itemize}
+  \item \textbf{縦に移動して $(r_{b+1}, c_b)$ に着いた瞬間、行番号 $r_{b+1}$ が以前の行 $r_a$（$1 \le a \le b$）と初めて一致したとき：}
+  $r_{b+1} \ne r_b$ なので $a < b$ であり、$m = b - a + 1 \ge 2$ です。このときはそのまま $\hat{r}_1 = r_a,\ \hat{r}_2 = r_{a+1},\ \dots,\ \hat{r}_m = r_b$（すべて互いに異なる）と $\hat{c}_1 = c_a,\ \hat{c}_2 = c_{a+1},\ \dots,\ \hat{c}_m = c_b$（すべて互いに異なる）とおけば、$\hat{r}_{m+1} = \hat{r}_1 = r_a = r_{b+1}$ なので、すべての $p \in \{1, \dots, m\}$ について $(\hat{r}_p, \hat{c}_p)$ と $(\hat{r}_{p+1}, \hat{c}_p)$ が元の歩みの中の互いに異なる $2m$ 個の分数マスです。
+\end{itemize}
+
+\medskip
+\noindent\textbf{第3段階：輪に沿って $\varepsilon > 0$ だけ動かし、分数マスを少なくとも1個減らす。}
+第2段階で得た $2m$ 個の分数マスを、$m$ 個の「プラスのマス」$(\hat{r}_p, \hat{c}_p)$（$1 \le p \le m$）と、$m$ 個の「マイナスのマス」$(\hat{r}_{p+1}, \hat{c}_p)$（$1 \le p \le m$）に分けます。これらはすべて分数マスなので、不変条件 (iii) より
+\[
+  \alpha_p \;=\; \ceil{R(\hat{r}_p, \hat{c}_p)} - W(\hat{r}_p, \hat{c}_p) \;>\; 0, \qquad
+  \beta_p \;=\; W(\hat{r}_{p+1}, \hat{c}_p) - \floor{R(\hat{r}_{p+1}, \hat{c}_p)} \;>\; 0
+\]
+がすべての $p \in \{1, \dots, m\}$ で成り立ちます。この $2m$ 個の正の有理数の中で一番小さい値を $\varepsilon$ とおきます：
+\[
+  \varepsilon \;=\; \min\bigl\{\alpha_1, \dots, \alpha_m,\ \beta_1, \dots, \beta_m\bigr\} \;>\; 0.
+\]
+そして新しいマス目 $W'$ を、プラスのマス $(\hat{r}_p, \hat{c}_p)$ では $W(\hat{r}_p, \hat{c}_p) + \varepsilon$、マイナスのマス $(\hat{r}_{p+1}, \hat{c}_p)$ では $W(\hat{r}_{p+1}, \hat{c}_p) - \varepsilon$、それ以外のすべてのマスでは $W(i, j)$ のまま変えないものとして定めます。この $W'$ が不変条件 (i)(ii)(iii) を満たし、分数マスが減ることを確認します：
+\begin{itemize}[nosep]
+  \item \textbf{(i) 行・列の合計 $0$：} 行 $\hat{r}_1, \dots, \hat{r}_m$ にはそれぞれプラスのマス $(\hat{r}_p, \hat{c}_p)$ が1個とマイナスのマス $(\hat{r}_p, \hat{c}_{p-1})$（$p=1$ のときは $\hat{c}_m$）が1個だけあり、他の行には変化するマスがありません。よってどの行の合計も $(+\varepsilon) + (-\varepsilon) = 0$ で変化せず $0$ のままです。列 $\hat{c}_1, \dots, \hat{c}_m$ にもプラスのマスとマイナスのマスが1個ずつあるので、どの列の合計も $0$ のままです。
+  \item \textbf{(ii)(iii) 切り捨て・切り上げの範囲：} 変化しなかったマスは元のままです。プラスのマス $(\hat{r}_p, \hat{c}_p)$ では、$0 < \varepsilon \le \alpha_p = \ceil{R(\hat{r}_p, \hat{c}_p)} - W(\hat{r}_p, \hat{c}_p)$ なので
+  \[
+    \floor{R(\hat{r}_p, \hat{c}_p)} \;<\; W(\hat{r}_p, \hat{c}_p) \;<\; W'(\hat{r}_p, \hat{c}_p) \;\le\; \ceil{R(\hat{r}_p, \hat{c}_p)}
+  \]
+  が成り立ちます。$\floor{R(\hat{r}_p, \hat{c}_p)}$ と $\ceil{R(\hat{r}_p, \hat{c}_p)} = \floor{R(\hat{r}_p, \hat{c}_p)} + 1$ の間には整数は1つもないので、右端の等号が成り立てば整数 $\ceil{R(\hat{r}_p, \hat{c}_p)}$ になって (ii) を満たし、等号が成り立たなければ整数でないまま厳密な不等式 (iii) を満たします。マイナスのマス $(\hat{r}_{p+1}, \hat{c}_p)$ でも $0 < \varepsilon \le \beta_p$ からまったく同様に
+  \[
+    \floor{R(\hat{r}_{p+1}, \hat{c}_p)} \;\le\; W'(\hat{r}_{p+1}, \hat{c}_p) \;<\; W(\hat{r}_{p+1}, \hat{c}_p) \;<\; \ceil{R(\hat{r}_{p+1}, \hat{c}_p)}
+  \]
+  となり、左端の等号で整数になって (ii) を満たすか、分数マスのまま (iii) を満たします。
+  \item \textbf{終了性：} すでに整数だったマスは1つも動かしていないので分数マスに戻ることはなく、一方 $\varepsilon$ の最小値を与えた少なくとも1つのマスでは上の等号が成立して新しく整数になります。よって分数マスの個数は1ステップごとに少なくとも $1$ 減ります。最初は分数マスが高々 $I \times J$ 個しかないので、高々 $I \times J$ 回の繰り返しで分数マスは必ず $0$ 個になり、求める整数のマス目 $Q$ が得られます。\qedhere
+\end{itemize}
+\end{proof}
+
+\newpage
+%======================================================================
+\section{【独立して読める節2】平面マス目の定理II：2枚の間の $-1$ 安全な移し替え}\label{sec:standalone2}
+%======================================================================
+
+\begin{standalonebox}[この節の独立性について]
+この第\ref{sec:standalone2}節も、前の節を読んでいなくても\textbf{この節だけで最初から最後まで独立して読める}ように、使う言葉と記号をすべてここで定義しています。「整数の書かれた $I \times J$ の平面マス目2枚 $A$ と $B$」だけのパズルとして定理\ref{thm:planar2}を証明します。
+\end{standalonebox}
+
+\subsection{この節で使う言葉とゴール}
+
+$I, J$ を $1$ 以上の整数とします。縦 $I$ 行・横 $J$ 列の整数のマス目を2枚用意し、1枚目を $A$、2枚目を $B$ とよびます。$i$ 行目（$1 \le i \le I$）・$j$ 列目（$1 \le j \le J$）のマスの整数をそれぞれ $A(i, j)$、$B(i, j)$ と書きます。
+
+\begin{definition}[2枚 $(A, B)$ の間の $2 \times 2$ 基本操作]\label{def:2d-move}
+異なる2つの行番号 $i_1, i_2$（$1 \le i_1 \le I,\ 1 \le i_2 \le I,\ i_1 \ne i_2$）と、異なる2つの列番号 $j_1, j_2$（$1 \le j_1 \le J,\ 1 \le j_2 \le J,\ j_1 \ne j_2$）を選び、4つの位置 $(i_1, j_1), (i_1, j_2), (i_2, j_1), (i_2, j_2)$ の数を次のように同時に変える操作を\textbf{2枚 $(A, B)$ の間の $2 \times 2$ 基本操作}とよぶ：
+\begin{itemize}[nosep]
+  \item マス目 $A$ では：$(i_1, j_1)$ と $(i_2, j_2)$ に $+1$ を加え、$(i_1, j_2)$ と $(i_2, j_1)$ に $-1$ を加える。
+  \item マス目 $B$ では逆に：$(i_1, j_1)$ と $(i_2, j_2)$ に $-1$ を加え、$(i_1, j_2)$ と $(i_2, j_1)$ に $+1$ を加える。
+\end{itemize}
+（他の位置 $(i, j)$ の数は $A$ でも $B$ でも変えない。なお、どの位置 $(i, j)$ でも2枚の和 $A(i, j) + B(i, j)$ はこの操作で一切変化しないことに注目しよう！）
+\end{definition}
+
+\begin{goalbox}[この節で証明するゴール（定理\ref{thm:planar2}の再掲）]
+$A, B$ を整数の $I \times J$ 平面マス目とし、$\Delta$ を各マス $\Delta(i, j)$ が $-1, 0, +1$ のいずれかである $I \times J$ 平面マス目とする。
+\begin{enumerate}[label=(\alph*),nosep]
+  \item すべての行 $i$（$1 \le i \le I$）で横一列の和 $\Delta(i, 1) + \dots + \Delta(i, J) = \sum_{j=1}^{J} \Delta(i, j) = 0$、すべての列 $j$（$1 \le j \le J$）で縦一列の和 $\Delta(1, j) + \dots + \Delta(I, j) = \sum_{i=1}^{I} \Delta(i, j) = 0$、
+  \item すべての位置 $(i, j)$（$1 \le i \le I,\ 1 \le j \le J$）について、次の5つの不等式
+  \begin{gather*}
+    A(i, j) \ge -1, \qquad B(i, j) \ge -1, \qquad A(i, j) + B(i, j) \ge -1, \\
+    A(i, j) + \Delta(i, j) \ge -1, \qquad B(i, j) - \Delta(i, j) \ge -1
+  \end{gather*}
+\end{enumerate}
+が成り立つとする。このとき、2枚 $(A, B)$ の間の $2 \times 2$ 基本操作を有限回行うことで、すべての位置 $(i, j)$ を $A(i, j) + \Delta(i, j)$ と $B(i, j) - \Delta(i, j)$ に移し替えることができ、しかも\textbf{1回ごとの操作の直後につねに2枚の全位置で値が $-1$ 以上}に保たれる。
+\end{goalbox}
+
+\subsection{直感的なアイディアと具体例：「交互の輪」への分解と「寄り道マス」の順序選び}
+
+このパズルは2段階で解きます。
+
+\paragraph{第1段階のアイディア：変化 $\Delta$ を重ならない「交互の輪」に分ける。}
+条件 (a) より、$\Delta$ のどの行を見ても「$+1$ のマスの個数」と「$-1$ のマスの個数」が同じであり、どの列を見ても「$+1$ のマスの個数」と「$-1$ のマスの個数」が同じです。
+だから、$+1$ のマスから出発して「同じ列の $-1$ のマスへ縦に移動 $\to$ 同じ行の $+1$ のマスへ横に移動 $\to$ 縦に $-1$ へ $\to \dots$」と進むと、絶対に行き止まりにならず、ぐるっと1周する\textbf{交互の輪}が取り出せます（図\ref{fig:delta-loops}）。取り出した輪のマスの $\pm 1$ を $\Delta$ から取り除いても、残りはやっぱり各行・各列の合計が $0$ の $-1, 0, +1$ マス目なので、$\Delta$ 全体を\textbf{同じマスを二度使わない（互いに重ならない）いくつかの交互の輪}に完全に分解できます。
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[scale=1.08]
+  \sgrid{0}{0}{{+1,-1,0,0},{-1,0,+1,0},{0,+1,-1,0}}
+  \node[font=\small] at (1.36,-2.48) {変化 $\Delta$（6マスが1つの輪）};
+
+  \begin{scope}[shift={(5.8,0)}]
+    \draw[blue!22,line width=5pt,line join=round] (0.34,-0.34)--(1.02,-0.34)--(1.02,-1.02)--(0.34,-1.02)--cycle;
+    \draw[green!25,line width=5pt,line join=round] (1.7,-1.02)--(2.38,-1.02)--(2.38,-1.7)--(1.7,-1.7)--cycle;
+    \sgrid{0}{0}{{+1,-1,0,0},{-1,+1,+1,-1},{0,0,-1,+1}}
+    \node[font=\small] at (1.36,-2.48) {2つの重ならない輪に分かれる $\Delta$ の例};
+  \end{scope}
+\end{tikzpicture}
+\caption{行・列の合計が $0$ で各マスが $-1, 0, +1$ のマス目 $\Delta$ は、縦横に $+1, -1$ が交互に並ぶ「交互の輪」いくつかに分解できる（右の例では青の4マスの輪と緑の4マスの輪の和になっている）。}
+\label{fig:delta-loops}
+\end{figure}
+
+輪どうしは同じマスを共有しないので、輪を1つずつ順番に実行しても、各マスの値は「まだ変化していない元の値 $A(i, j)$」か「変化し終わった目標の値 $A(i, j) + \Delta(i, j)$」のどちらかしかとらず（$B$ も同様）、さらに2枚の和 $A(i, j) + B(i, j)$ はずっと不変なので、1つの輪が終わるたびに5つの不等式の条件 (b) がそのまま保たれます！
+
+\paragraph{第2段階のアイディア：長い輪は「寄り道マス」で切り、$0$ 以上の側から先に $1$ を引く！}
+では、1つの交互の輪 $C$（全部で $2m$ 個のマスに $\pm 1$ がある輪）をどうやって $2 \times 2$ 基本操作に分けるでしょうか？
+\begin{itemize}[nosep]
+  \item $m = 2$（4マスの輪）なら、それ自体が定義\ref{def:2d-move}の $2 \times 2$ 基本操作1回そのものです！
+  \item $m \ge 3$（6マス以上の輪）のときは、輪に含まれていない1つの位置 $(i_*, j_*)$（たとえば図\ref{fig:chord-numeric}のオレンジ枠の位置 $(1, 1)$。これを\textbf{寄り道マス}とよびます）を使って、「4マスの輪 $C_1$」と「$2(m-1)$ マスの輪 $C_2$」の2つに切り分けます。
+\end{itemize}
+
+このとき寄り道マス $(i_*, j_*)$ では、$C_1(i_*, j_*) = -1$、$C_2(i_*, j_*) = +1$ となって打ち消し合っています。
+\begin{itemize}[nosep]
+  \item もし $C_1$ を先に実行すると、その直後に寄り道マス $(i_*, j_*)$ の値は1枚目が $A(i_*, j_*) - 1$、2枚目が $B(i_*, j_*) + 1$ になります。これが両方 $-1$ 以上になるには \textbf{$A(i_*, j_*) \ge 0$} が必要です。
+  \item もし $C_2$ を先に実行すると、その直後に寄り道マス $(i_*, j_*)$ の値は1枚目が $A(i_*, j_*) + 1$、2枚目が $B(i_*, j_*) - 1$ になります。これが両方 $-1$ 以上になるには \textbf{$B(i_*, j_*) \ge 0$} が必要です。
+\end{itemize}
+ここで仮定の \textbf{$A(i_*, j_*) + B(i_*, j_*) \ge -1$} を見ます！ 2つの整数 $A(i_*, j_*), B(i_*, j_*)$ の和が $-1$ 以上なら、両方同時に $-1$ 以下になることは絶対にありません。だから \textbf{$A(i_*, j_*) \ge 0$（このときは $C_1$ が先！）か、$B(i_*, j_*) \ge 0$（このときは $C_2$ が先！）の少なくとも一方が必ず選べて}、寄り道マスも $-1$ 以上に保ったまま輪の長さを確実に短くできるのです！
+
+\begin{figure}[htb]
+\centering
 \begin{tikzpicture}
-  \node at (1.0,0.5) {\small 出発 $X$};
+  \node[font=\small\bfseries] at (0.96,0.5) {開始の2枚};
+  \tgrid{0}{0}{{-1,1,0},{0,0,1},{1,0,0}}
+  \tgrid{0}{-2.3}{{0,0,1},{1,0,0},{0,1,0}}
+  \draw[orange!90!black,very thick] (0,-0.64) rectangle (0.64,0);
+  \draw[orange!90!black,very thick] (0,-2.94) rectangle (0.64,-2.3);
+  \node[left,font=\small] at (-0.1,-0.96) {1枚目 $A$};
+  \node[left,font=\small] at (-0.1,-3.26) {2枚目 $B$};
+
+  \draw[-{Stealth},thick] (2.2,-2.1)--(4.1,-2.1)
+    node[midway,above,font=\small]{先に $C_2$！}
+    node[midway,below,font=\scriptsize,align=center]{（$B(1,1)=0$\\から $1$ を引く）};
+
+  \node[font=\small\bfseries] at (5.36,0.5) {1手目の後（全位置 $\ge -1$）};
+  \tgrid{4.4}{0}{{0,0,0},{0,0,1},{0,1,0}}
+  \tgrid{4.4}{-2.3}{{-1,1,1},{1,0,0},{1,0,0}}
+  \draw[orange!90!black,very thick] (4.4,-0.64) rectangle (5.04,0);
+  \draw[orange!90!black,very thick] (4.4,-2.94) rectangle (5.04,-2.3);
+
+  \draw[-{Stealth},thick] (6.6,-2.1)--(8.5,-2.1)
+    node[midway,above,font=\small]{次に $C_1$}
+    node[midway,below,font=\scriptsize,align=center]{（行 $1,2$・列 $3,1$\\で完了）};
+
+  \node[font=\small\bfseries] at (9.76,0.5) {2手目の後（目標に一致）};
+  \tgrid{8.8}{0}{{-1,1,1},{1,0,0},{0,1,0}}
+  \tgrid{8.8}{-2.3}{{0,0,0},{0,0,1},{1,0,0}}
+\end{tikzpicture}
+\caption{6マスの輪 $C$（$(1,3),(2,1),(3,2)$ が $+1$、$(1,2),(2,3),(3,1)$ が $-1$）を動かす実例。オレンジ枠の寄り道マス $(1,1)$ で $A(1,1)=-1,\ B(1,1)=0$ となっている。もし $C_1$（行 $1,2$・列 $3,1$）を先に行うと $A(1,1)$ が $-2$ になって失敗するが、和が $-1 + 0 = -1 \ge -1$ なので $B(1,1)=0 \ge 0$ である。よって $B(1,1)$ から $1$ を引く $C_2$（行 $1,3$・列 $1,2$）を先に行えば、$(1,1)$ は $(0, -1)$ となって $-1$ 以上を守り切れる！}
+\label{fig:chord-numeric}
+\end{figure}
+
+\subsection{平面マス目の定理IIの完全な証明}
+
+まず「交互の輪」を正確に定義し、第1段階（補題\ref{lem:delta-decomp}）と第2段階（補題\ref{lem:single-loop}）を順に証明して定理\ref{thm:planar2}を完成させます。
+
+\begin{definition}[長さ $2m$ の交互の輪]\label{def:alt-loop}
+$m \ge 2$ を整数とする。互いに異なる $m$ 個の行番号 $r_1, r_2, \dots, r_m \in \{1, \dots, I\}$ と、互いに異なる $m$ 個の列番号 $c_1, c_2, \dots, c_m \in \{1, \dots, J\}$ を選び（約束として $r_{m+1} = r_1$ と書く）、$I \times J$ の平面マス目 $C$ を
+\[
+  C(r_p, c_p) = +1, \qquad C(r_{p+1}, c_p) = -1 \qquad (p = 1, 2, \dots, m)
+\]
+とし、これら $2m$ 個以外のすべての位置 $(i, j)$ では $C(i, j) = 0$ と定めたものを\textbf{長さ $2m$ の交互の輪}とよぶ。
+\end{definition}
+
+定義\ref{def:alt-loop}の交互の輪 $C$ では、各行 $r_p$ に $+1$ と $-1$ が1個ずつ、各列 $c_p$ にも $+1$ と $-1$ が1個ずつあり、他の行・列はすべて $0$ なので、すべての行 $i$ で $\sum_{j=1}^{J} C(i, j) = 0$、すべての列 $j$ で $\sum_{i=1}^{I} C(i, j) = 0$ が成り立ちます。
+
+\begin{lemma}[変化 $\Delta$ の重ならない交互の輪への分解]\label{lem:delta-decomp}
+各マス $\Delta(i, j)$ が $-1, 0, +1$ のいずれかであり、すべての行 $i$ で $\sum_{j=1}^{J} \Delta(i, j) = 0$、すべての列 $j$ で $\sum_{i=1}^{I} \Delta(i, j) = 0$ を満たす $I \times J$ 平面マス目 $\Delta$ は、$q \ge 0$ 個の交互の輪 $C^{(1)}, C^{(2)}, \dots, C^{(q)}$ を用いて、すべての位置 $(i, j)$ で
+\[
+  \Delta(i, j) \;=\; \sum_{u=1}^{q} C^{(u)}(i, j)
+\]
+と表せる。しかも異なる2つの輪 $C^{(u)}$ と $C^{(v)}$（$u \ne v$）が同じ位置 $(i, j)$ で両方とも $0$ でない値を持つことはなく（すなわち、どの位置 $(i, j)$ でも $C^{(1)}(i, j), \dots, C^{(q)}(i, j)$ のうち $0$ でないものは高々1個であり、$0$ でなければ $\Delta(i, j)$ に等しい）。
+\end{lemma}
+\begin{proof}
+現在の残りマス目を $D$ と書き、最初はすべての位置 $(i, j)$ で $D(i, j) = \Delta(i, j)$ とします。もしすべての位置で $D(i, j) = 0$ なら $q = 0$（輪は $0$ 個）で成り立ちます。
+
+$D(i, j) \ne 0$ となるマスが少なくとも1つあるとします。行の合計が $0$ なので、$-1$ のマスがある行には必ず $+1$ のマスもあります。よって $D(\tilde{r}_1, \tilde{c}_1) = +1$ となるマス $(\tilde{r}_1, \tilde{c}_1)$ を1つ選べます。
+一般に、どの列 $j$ でも $\sum_{i=1}^{I} D(i, j) = 0$ かつ各項は $-1, 0, +1$ なので、その列に $+1$ のマスがあれば必ず同じ列に $-1$ のマスがあります（同じマスが $+1$ と $-1$ を兼ねることはないので別の行にあります）。同様に、どの行 $i$ でも $-1$ のマスがあれば必ず同じ行の別の列に $+1$ のマスがあります。
+そこで $(\tilde{r}_1, \tilde{c}_1)$（値 $+1$）から出発し、
+\begin{itemize}[nosep]
+  \item 列 $\tilde{c}_p$ の中から $D(\tilde{r}_{p+1}, \tilde{c}_p) = -1$ となる行 $\tilde{r}_{p+1}$（$\tilde{r}_{p+1} \ne \tilde{r}_p$）を選び、
+  \item 次にその行 $\tilde{r}_{p+1}$ の中から $D(\tilde{r}_{p+1}, \tilde{c}_{p+1}) = +1$ となる列 $\tilde{c}_{p+1}$（$\tilde{c}_{p+1} \ne \tilde{c}_p$）を選ぶ
+\end{itemize}
+という移動を繰り返します。行番号は $I$ 個、列番号は $J$ 個しかないので、いつか必ず以前に通った行または列に初めて戻ります：
+\begin{itemize}[nosep]
+  \item 行 $\tilde{r}_{b+1}$ を選んだ瞬間に初めて以前の行 $\tilde{r}_a$（$1 \le a \le b$）と一致したとき：$\tilde{r}_{b+1} \ne \tilde{r}_b$ より $a < b$ なので $m = b - a + 1 \ge 2$ です。$r_1 = \tilde{r}_a, \dots, r_m = \tilde{r}_b$（互いに異なる）と $c_1 = \tilde{c}_a, \dots, c_m = \tilde{c}_b$（互いに異なる）をとれば、$r_{m+1} = r_1 = \tilde{r}_{b+1}$ であり、すべての $p \in \{1, \dots, m\}$ で $D(r_p, c_p) = +1$ かつ $D(r_{p+1}, c_p) = -1$ となる長さ $2m$ の交互の輪 $C^{(1)}$ が得られます。
+  \item 列 $\tilde{c}_b$ を選んだ瞬間に初めて以前の列 $\tilde{c}_a$（$1 \le a < b$）と一致したとき：マス $(\tilde{r}_b, \tilde{c}_b) = (\tilde{r}_b, \tilde{c}_a)$ の値は $+1$ であり、一方マス $(\tilde{r}_{a+1}, \tilde{c}_a)$ の値は $-1$ なので $\tilde{r}_b \ne \tilde{r}_{a+1}$ です。よって $m = b - a \ge 2$ 個の行 $r_1 = \tilde{r}_{a+1}, r_2 = \tilde{r}_{a+2}, \dots, r_m = \tilde{r}_b$ は互いに異なり、$m$ 個の列 $c_1 = \tilde{c}_{a+1}, \dots, c_{m-1} = \tilde{c}_{b-1}, c_m = \tilde{c}_a$ も互いに異なります。そしてすべての $p \in \{1, \dots, m-1\}$ で $D(r_p, c_p) = +1,\ D(r_{p+1}, c_p) = -1$ であり、$p = m$ でも $D(r_m, c_m) = D(\tilde{r}_b, \tilde{c}_b) = +1$ かつ $D(r_1, c_m) = D(\tilde{r}_{a+1}, \tilde{c}_a) = -1$ なので、やはり長さ $2m$ の交互の輪 $C^{(1)}$ が得られます！
+\end{itemize}
+得られた輪 $C^{(1)}$ は、$C^{(1)}(i, j) = +1$ の場所で $D(i, j) = +1$、$C^{(1)}(i, j) = -1$ の場所で $D(i, j) = -1$ を満たしています。よって新しい残りマス目 $D'(i, j) = D(i, j) - C^{(1)}(i, j)$ は、$C^{(1)}$ が使った $2m$ 個のマスが $0$ に変わり、他のマスは $D(i, j)$ のままなので、再び各マスが $-1, 0, +1$ で行・列の合計がすべて $0$ であり、しかも $0$ でないマスの個数がちょうど $2m$ 個（$\ge 4$ 個）減っています。この取り出しを $0$ でないマスがなくなるまで（高々 $\frac{1}{4} I J$ 回）繰り返せば、互いに重ならない交互の輪 $C^{(1)}, \dots, C^{(q)}$ への分解が得られます。
+\end{proof}
+
+次に、1つの交互の輪 $C$（長さ $2m$）を $m - 1$ 回の $2 \times 2$ 基本操作に分解する補題を証明します。
+
+\begin{lemma}[1つの交互の輪の安全な分割]\label{lem:single-loop}
+$A, B$ を整数の $I \times J$ 平面マス目、$C$ を長さ $2m$（$m \ge 2$）の交互の輪とし、すべての位置 $(i, j)$（$1 \le i \le I,\ 1 \le j \le J$）について次の5つの不等式
+\begin{gather*}
+  A(i, j) \ge -1, \qquad B(i, j) \ge -1, \qquad A(i, j) + B(i, j) \ge -1, \\
+  A(i, j) + C(i, j) \ge -1, \qquad B(i, j) - C(i, j) \ge -1
+\end{gather*}
+が成り立つとする。このとき、2枚 $(A, B)$ の間の $2 \times 2$ 基本操作 $m - 1$ 回によって、1回ごとに2枚のすべての位置を $-1$ 以上に保ったまま、すべての位置 $(i, j)$ を $A(i, j) + C(i, j)$ と $B(i, j) - C(i, j)$ に移し替えることができる。
+\end{lemma}
+\begin{proof}
+$m = 2, 3, 4, \dots$ と小さい $m$ から順番に主張が成り立つことを確かめていきます（段階的な繰り返し＝数学的帰納法）。
+
+\medskip
+\noindent\textbf{【一番小さい $m = 2$（長さ $4$ の輪）のとき】}
+輪 $C$ は、異なる2行 $r_1, r_2$ と異なる2列 $c_1, c_2$ に対して $C(r_1, c_1) = +1,\ C(r_2, c_2) = +1,\ C(r_1, c_2) = -1,\ C(r_2, c_1) = -1$（他はすべて $0$）というマス目です。したがって、行 $i_1 = r_1,\ i_2 = r_2$ と列 $j_1 = c_1,\ j_2 = c_2$ を選んだ1回（$= 2 - 1$ 回）の $2 \times 2$ 基本操作（定義\ref{def:2d-move}）を行うだけで、すべての位置 $(i, j)$ が $A(i, j) + C(i, j)$ と $B(i, j) - C(i, j)$ に変わります。仮定の後半2つの不等式より、操作後の2枚もすべての位置で $-1$ 以上です。
+
+\medskip
+\noindent\textbf{【$m \ge 3$ のとき（$m - 1$ 以下のすべての輪ではすでに成り立つと仮定する）】}
+輪 $C$ の互いに異なる行を $r_1, r_2, \dots, r_m$、互いに異なる列を $c_1, c_2, \dots, c_m$ とします。
+ここで1つの位置 $(r_1, c_2)$（\textbf{寄り道マス}）に注目します。定義\ref{def:alt-loop}より、輪 $C$ の中で行 $r_1$ にある $0$ でないマスは $(r_1, c_1)$（値 $+1$）と $(r_1, c_m)$（値 $-1$）の2つだけです。いま $m \ge 3$ で $c_1, c_2, \dots, c_m$ はすべて異なる列番号なので、$c_2 \ne c_1$ かつ $c_2 \ne c_m$ です。したがって\textbf{寄り道マス $(r_1, c_2)$ は輪 $C$ に含まれておらず、$C(r_1, c_2) = 0$ です}。
+
+この寄り道マス $(r_1, c_2)$ を使って、次の2つのより短い交互の輪 $C_1$ と $C_2$ を作ります（図\ref{fig:idea-chord}参照）：
+\begin{itemize}[nosep]
+  \item \textbf{長さ $4$（$2 \times 2$）の交互の輪 $C_1$}（行 $r_1, r_2$ と列 $c_1, c_2$）：
+        \[
+          C_1(r_1, c_1) = +1, \qquad C_1(r_2, c_1) = -1, \qquad C_1(r_2, c_2) = +1, \qquad C_1(r_1, c_2) = -1
+        \]
+        とし、他の位置はすべて $0$ とする。
+  \item \textbf{長さ $2(m - 1)$ の交互の輪 $C_2$}（$m-1$ 個の互いに異なる行 $r_1, r_3, r_4, \dots, r_m$ と $m-1$ 個の互いに異なる列 $c_2, c_3, \dots, c_m$）：
+        \[
+          C_2(r_1, c_2) = +1,\ \ C_2(r_3, c_2) = -1,\ \ \text{かつ $3 \le p \le m$ で } C_2(r_p, c_p) = +1,\ C_2(r_{p+1}, c_p) = -1
+        \]
+        （ただし $r_{m+1} = r_1$ とし、他の位置はすべて $0$ とする）。
+\end{itemize}
+すべての位置 $(i, j)$ で $C_1(i, j) + C_2(i, j) = C(i, j)$ となっていることを確かめます：
+\begin{itemize}[nosep]
+  \item 寄り道マス $(r_1, c_2)$ では、$C_1(r_1, c_2) + C_2(r_1, c_2) = (-1) + (+1) = 0 = C(r_1, c_2)$ です。
+  \item $(r_1, c_1), (r_2, c_1), (r_2, c_2)$ の3マスでは、$C_2$ の行集合 $\{r_1, r_3, \dots, r_m\}$ に $r_2$ がなく列集合 $\{c_2, \dots, c_m\}$ に $c_1$ がないので $C_2$ はすべて $0$ であり、$C_1$ の値 $+1, -1, +1$ がそのまま $C$ の値に一致します。
+  \item $(r_3, c_2)$ および $3 \le p \le m$ の $(r_p, c_p), (r_{p+1}, c_p)$ の $2m - 3$ マスでは、どれも行が $r_3, \dots, r_m$ か列が $c_3, \dots, c_m$ なので $C_1$ はすべて $0$ であり、$C_2$ の値がそのまま $C$ の値に一致します。
+  \item 残りのすべての位置では $C_1, C_2, C$ とも $0$ です。
+\end{itemize}
+
+次に、寄り道マス $(r_1, c_2)$ における2枚の整数 $A(r_1, c_2)$ と $B(r_1, c_2)$ を見て、$C_1$ と $C_2$ のどちらを先に実行するかを決めます。仮定より $A(r_1, c_2) \ge -1,\ B(r_1, c_2) \ge -1$ かつ
+\[
+  A(r_1, c_2) + B(r_1, c_2) \;\ge\; -1
+\]
+です。整数 $A(r_1, c_2)$ は $-1$ 以上なので、「$A(r_1, c_2) \ge 0$」か「$A(r_1, c_2) = -1$」のどちらかです。そしてもし $A(r_1, c_2) = -1$ ならば、$(-1) + B(r_1, c_2) \ge -1$ より必ず \textbf{$B(r_1, c_2) \ge 0$} が成り立ちます！そこで次のように順序を決めます：
+\begin{itemize}[nosep]
+  \item \textbf{場合1（$A(r_1, c_2) \ge 0$ のとき）：} 先に $C_1$、あとに $C_2$ と選ぶ（すなわち $C_{\text{先}} = C_1,\ C_{\text{後}} = C_2$ とおく）。
+  \item \textbf{場合2（$A(r_1, c_2) = -1$、したがって $B(r_1, c_2) \ge 0$ のとき）：} 先に $C_2$、あとに $C_1$ と選ぶ（すなわち $C_{\text{先}} = C_2,\ C_{\text{後}} = C_1$ とおく）。
+\end{itemize}
+
+前半の輪 $C_{\text{先}}$ だけを加えた中間の2枚のマス目を、各位置 $(i, j)$ で
+\[
+  A'(i, j) = A(i, j) + C_{\text{先}}(i, j), \qquad B'(i, j) = B(i, j) - C_{\text{先}}(i, j)
+\]
+とおきます。この中間の2枚 $A', B'$ が、すべての位置 $(i, j)$ で $A'(i, j) \ge -1,\ B'(i, j) \ge -1,\ A'(i, j) + B'(i, j) \ge -1$ を満たすことを確かめます：
+\begin{enumerate}[nosep]
+  \item まず2枚の和は、すべての位置 $(i, j)$ で $A'(i, j) + B'(i, j) = A(i, j) + B(i, j) \ge -1$ です。
+  \item 寄り道マス $(r_1, c_2)$ では：
+  \begin{itemize}[nosep]
+    \item 場合1（$A(r_1, c_2) \ge 0,\ C_{\text{先}} = C_1$）のとき、$C_1(r_1, c_2) = -1$ なので $A'(r_1, c_2) = A(r_1, c_2) - 1 \ge 0 - 1 = -1$、かつ $B'(r_1, c_2) = B(r_1, c_2) + 1 \ge -1 + 1 = 0 \ge -1$ です。
+    \item 場合2（$A(r_1, c_2) = -1,\ B(r_1, c_2) \ge 0,\ C_{\text{先}} = C_2$）のとき、$C_2(r_1, c_2) = +1$ なので $A'(r_1, c_2) = -1 + 1 = 0 \ge -1$、かつ $B'(r_1, c_2) = B(r_1, c_2) - 1 \ge 0 - 1 = -1$ です。
+  \end{itemize}
+  \item 寄り道マス以外の任意の位置 $(i, j) \ne (r_1, c_2)$ では、上で確認した通り $C_{\text{先}}(i, j)$ は $0$ か $C(i, j)$ のどちらかです。$C_{\text{先}}(i, j) = 0$ なら $(A'(i, j), B'(i, j)) = (A(i, j), B(i, j))$ で仮定より両方 $-1$ 以上であり、$C_{\text{先}}(i, j) = C(i, j)$ なら $(A'(i, j), B'(i, j)) = (A(i, j) + C(i, j), B(i, j) - C(i, j))$ でやはり仮定より両方 $-1$ 以上です。
+\end{enumerate}
+
+最後に $C_{\text{先}}(i, j) + C_{\text{後}}(i, j) = C(i, j)$ だから、$A'(i, j) + C_{\text{後}}(i, j) = A(i, j) + C(i, j) \ge -1$ かつ $B'(i, j) - C_{\text{後}}(i, j) = B(i, j) - C(i, j) \ge -1$ です。
+ゆえに、前半「$(A, B)$ から $(A', B')$ へ輪 $C_{\text{先}}$ だけ移す問題」も、後半「$(A', B')$ から $(A+C, B-C)$ へ輪 $C_{\text{後}}$ だけ移す問題」も、どちらもこの補題の5つの不等式仮定を完全に満たしています！そして $C_1$ は長さ $2 \times 2$（$1$ 回で分解可能）、$C_2$ は長さ $2(m - 1)$（$m - 1$ 以下なので仮定により $(m - 1) - 1 = m - 2$ 回の $2 \times 2$ 基本操作に分解可能）ですから、前半と後半の操作列をつなげれば合計 $1 + (m - 2) = m - 1$ 回の安全な $2 \times 2$ 基本操作が得られます。
+これで $m = 2$ から順にすべての $m \ge 2$ で補題が証明されました。
+\end{proof}
+
+\begin{proof}[定理\ref{thm:planar2}の完成]
+補題\ref{lem:delta-decomp}により、$\Delta$ を互いに重ならない交互の輪 $C^{(1)}, C^{(2)}, \dots, C^{(q)}$ の和 $\Delta(i, j) = \sum_{u=1}^{q} C^{(u)}(i, j)$ に分解します。$0 \le p \le q$ に対して、$p$ 個目の輪までを適用した2枚のマス目 $A^{(p)}, B^{(p)}$ を
+\[
+  A^{(p)}(i, j) = A(i, j) + \sum_{u=1}^{p} C^{(u)}(i, j), \qquad
+  B^{(p)}(i, j) = B(i, j) - \sum_{u=1}^{p} C^{(u)}(i, j)
+\]
+と定めます（$A^{(0)} = A,\ B^{(0)} = B$ であり、$A^{(q)}(i, j) = A(i, j) + \Delta(i, j),\ B^{(q)}(i, j) = B(i, j) - \Delta(i, j)$ です）。
+
+どの位置 $(i, j)$ でも $C^{(1)}(i, j), \dots, C^{(q)}(i, j)$ のうち $0$ でないものは高々1個で、$0$ でなければ $\Delta(i, j)$ に等しいため、部分和 $\sum_{u=1}^{p} C^{(u)}(i, j)$ は必ず $0$ か $\Delta(i, j)$ のどちらかです。したがってすべての $p \in \{0, 1, \dots, q\}$ とすべての位置 $(i, j)$ で、$(A^{(p)}(i, j), B^{(p)}(i, j))$ は $(A(i, j), B(i, j))$ か $(A(i, j) + \Delta(i, j), B(i, j) - \Delta(i, j))$ のどちらかに一致し、定理の仮定 (b) より $A^{(p)}(i, j) \ge -1$ かつ $B^{(p)}(i, j) \ge -1$ を満たします。さらに2枚の和は $A^{(p)}(i, j) + B^{(p)}(i, j) = A(i, j) + B(i, j) \ge -1$ です。
+
+よって各 $p = 1, 2, \dots, q$ について、2枚 $(A^{(p-1)}, B^{(p-1)})$ と輪 $C^{(p)}$ は補題\ref{lem:single-loop}の5つの不等式仮定をすべて満たします（変化後がちょうど $(A^{(p)}, B^{(p)})$ だからです）。補題\ref{lem:single-loop}で得られる $2 \times 2$ 基本操作の列を $p = 1, 2, \dots, q$ の順につなげれば、1回ごとに全位置 $-1$ 以上を保って $(A, B)$ を目標の2枚に移し替える有限列が得られます。
+\end{proof}
+
+\textbf{以上で、部品の定理\ref{thm:planar1}・定理\ref{thm:planar2}を含め、主定理（定理\ref{thm:main}）の完全な証明がすべて完了しました！}
+
+\newpage
+%======================================================================
+\section{最初から最後まで手で追える実演}\label{sec:walkthrough}
+%======================================================================
+
+証明で作った手順が実際にどうやって基本移動の列を生み出すのか、2つの具体例で最初から最後まで動かしてみましょう。
+
+\subsection{実演1：$0$ 以上のままでは1歩も動けなかった $3 \times 3 \times 2$ の表を2手で結ぶ}
+
+第\ref{sec:problem}節の例\ref{ex:stuck}（図\ref{fig:stuck}）の $3 \times 3 \times 2$ の表 $X, Y$ に、第\ref{sec:assembly}節〜第\ref{sec:standalone2}節の証明の手順をそのまま当てはめます。
+シート枚数は $K = 2$ なので、内部の切れ目は $\ell = 1$ のただ1つです（切れ目 $0$ と切れ目 $2$ はつねに $P_0(i, j) = P_2(i, j) = 0$ です）。
+
+\begin{enumerate}[label=\textbf{手順\arabic*:},leftmargin=3.5em]
+  \item \textbf{累積の増減 $P_1(i, j)$ と区切りの時刻を求める。}\\
+  $P_1(i, j) = Y(i, j, 1) - X(i, j, 1)$ を計算すると、次の $3 \times 3$ マス目になります：
+  \begin{center}
+  \begin{tikzpicture}
+    \node at (-1.5,-0.96) {$P_1(i, j) =$};
+    \tgrid{0}{0}{{0,-1,1},{1,0,-1},{-1,1,0}}
+  \end{tikzpicture}
+  \end{center}
+  現れる $0$ でない数は $+1$ と $-1$ だけ（絶対値はすべて $1$）なので、分母 $|P_1(i, j)| = 1$ の分数から出る区切りの時刻（定義\ref{def:time-grid}）は $t_0 = 0 < t_1 = 1$ の2つだけです（$M = 1$）。
+  時刻 $t_0 = 0$ の丸めは $Q^{(0)}_1(i, j) = 0$（中継点は $X$）、時刻 $t_1 = 1$ の丸めは $Q^{(1)}_1(i, j) = P_1(i, j)$（中継点は $Y$）であり、両者は中点 $t^* = \frac{1}{2}$ で共通に正しい丸めになっています（実際、$P_1(i,j)=+1$ の場所では $t^* P_1(i,j) = \frac{1}{2}$ の範囲 $[0, 1]$ に $0$ も $1$ も入り、$P_1(i,j)=-1$ の場所では範囲 $[-1, 0]$ に $0$ も $-1$ も入っています）。
+
+  \item \textbf{差 $\Delta$ を交互の輪に分け、寄り道マスで切る。}\\
+  切れ目 $\ell = 1$ での差 $\Delta(i, j) = Q^{(1)}_1(i, j) - Q^{(0)}_1(i, j) = P_1(i, j)$ をたどると、
+  $(1,3)[+1] \to (2,3)[-1] \to (2,1)[+1] \to (3,1)[-1] \to (3,2)[+1] \to (1,2)[-1] \to (1,3)$
+  という1つの長さ $6$（$m = 3$）の交互の輪 $C$ になっています（行の並びは $(r_1, r_2, r_3) = (1, 2, 3)$、列の並びは $(c_1, c_2, c_3) = (3, 1, 2)$ で、これは図\ref{fig:idea-chord}の輪 $C$ そのものです！）。
+  寄り道マスは $(r_1, c_2) = (1, 1)$ です。出発の表 $X$ でこの位置の値を見ると、シート $1$ が $A(1, 1) = X(1, 1, 1) = 0 \ge 0$、シート $2$ が $B(1, 1) = X(1, 1, 2) = 0$ なので、補題\ref{lem:single-loop}の\textbf{場合1}に当たり、先に $C_1$（行 $1, 2$・列 $3, 1$）、あとに $C_2$（行 $1, 3$・列 $1, 2$）を実行します。
+\end{enumerate}
+
+この2回の基本移動を実行した結果が図\ref{fig:solve-stuck}です。1手目の直後に寄り道マス $(1, 1, 1)$ だけが赤いマス（$-1$）になりますが $-2$ には落ちず、2手目でそれが $+1$ されて解消し、ぴったり $Y$ に到着しています！
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}
+  \node[font=\small\bfseries] at (0.96,0.55) {出発 $X$};
   \tgrid{0}{0}{{0,1,0},{0,0,1},{1,0,0}}
-  \tgrid{0}{-2.2}{{0,0,1},{1,0,0},{0,1,0}}
-  \node[left] at (-0.05,-0.9) {\small シート1};
-  \node[left] at (-0.05,-3.1) {\small シート2};
-  \draw[-{Stealth},thick] (2.2,-2.0)--(3.6,-2.0) node[midway,above]{\small 1手目}
-     node[midway,below,font=\scriptsize,align=center]{$C_1$\\ 行1,2・列3,1};
-  \node at (4.9,0.5) {\small 1手目のあと};
-  \tgrid{4}{0}{{-1,1,1},{1,0,0},{1,0,0}}
-  \tgrid{4}{-2.2}{{1,0,0},{0,0,1},{0,1,0}}
-  \draw[-{Stealth},thick] (6.2,-2.0)--(7.6,-2.0) node[midway,above]{\small 2手目}
-     node[midway,below,font=\scriptsize,align=center]{$C_2$\\ 行1,3・列1,2};
-  \node at (8.9,0.5) {\small 到着 $Y$};
-  \tgrid{8}{0}{{0,0,1},{1,0,0},{0,1,0}}
-  \tgrid{8}{-2.2}{{0,1,0},{0,0,1},{1,0,0}}
+  \tgrid{0}{-2.3}{{0,0,1},{1,0,0},{0,1,0}}
+  \node[left,font=\small] at (-0.08,-0.96) {シート $1$};
+  \node[left,font=\small] at (-0.08,-3.26) {シート $2$};
+
+  \draw[-{Stealth},thick] (2.2,-2.1)--(3.75,-2.1)
+    node[midway,above,font=\small]{1手目（$C_1$）}
+    node[midway,below,font=\scriptsize,align=center]{行 $1,2$・列 $3,1$\\シート $1,2$};
+
+  \node[font=\small\bfseries] at (4.96,0.55) {1手目の直後（全マス $\ge -1$）};
+  \tgrid{4.0}{0}{{-1,1,1},{1,0,0},{1,0,0}}
+  \tgrid{4.0}{-2.3}{{1,0,0},{0,0,1},{0,1,0}}
+
+  \draw[-{Stealth},thick] (6.2,-2.1)--(7.75,-2.1)
+    node[midway,above,font=\small]{2手目（$C_2$）}
+    node[midway,below,font=\scriptsize,align=center]{行 $1,3$・列 $1,2$\\シート $1,2$};
+
+  \node[font=\small\bfseries] at (8.96,0.55) {到着 $Y$};
+  \tgrid{8.0}{0}{{0,0,1},{1,0,0},{0,1,0}}
+  \tgrid{8.0}{-2.3}{{0,1,0},{0,0,1},{1,0,0}}
+\end{tikzpicture}
+\caption{例\ref{ex:stuck}の $X$ から $Y$ への2手の基本移動。1手目でシート $1$ のマス $(1,1,1)$ が一時的に $-1$（赤）になることでロックが外れ、2手目で $0$ に戻って $Y$ に着く。}
+\label{fig:solve-stuck}
+\end{figure}
+
+\FloatBarrier
+\subsection{実演2：途中の時刻 $t_1 = \frac{1}{2}$ に中継点が現れる $2 \times 2 \times 2$ の例}
+
+もう1つ、$|P_1(i, j)| = 2$ が現れて区切りの時刻に $t_1 = \frac{1}{2}$ が登場する小さな例（$I = J = K = 2$）も見てみましょう。
+\begin{center}
+\begin{tikzpicture}
+  \node[font=\small\bfseries] at (-0.7,-0.64) {$X$：};
+  \tgrid{0}{0}{{2,0},{0,2}}
+  \tgrid{1.75}{0}{{0,2},{2,0}}
+  \node[above,font=\scriptsize] at (0.64,0.04) {シート$1$};
+  \node[above,font=\scriptsize] at (2.39,0.04) {シート$2$};
+
+  \node[font=\small\bfseries] at (4.1,-0.64) {$Y$：};
+  \tgrid{4.8}{0}{{0,2},{2,0}}
+  \tgrid{6.55}{0}{{2,0},{0,2}}
+  \node[above,font=\scriptsize] at (5.44,0.04) {シート$1$};
+  \node[above,font=\scriptsize] at (7.19,0.04) {シート$2$};
+
+  \node[font=\small\bfseries] at (9.1,-0.64) {$P_1(i,j)$：};
+  \tgrid{10.1}{0}{{-2,2},{2,-2}}
 \end{tikzpicture}
 \end{center}
-
-1手目は、シート1の $(1,3),(2,1)$ に $+1$、$(2,3),(1,1)$ に $-1$、シート2はその逆。
-弦のマス $(1,1)$ はシート1で $0$ から $-1$ になります（赤）が、$-1$ で止まっています。
-2手目は、シート1の $(1,1),(3,2)$ に $+1$、$(3,1),(1,2)$ に $-1$、シート2はその逆で、ちょうど $Y$ に着きます。
-途中の表はすべて $-1$ 以上で、$m - 1 = 2$ 手でした。
-例\ref{ex:isolated}で見たように、$0$ 以上を保つ方法はないので、$-1$ の1マスはどうしても必要です。
+$|P_1(i, j)| = 2$ なので、定義\ref{def:time-grid}の区切りの時刻は $t_0 = 0 < t_1 = \frac{1}{2} < t_2 = 1$ の3つになります。
+\begin{itemize}[nosep]
+  \item 時刻 $t_1 = \frac{1}{2}$ では、すべての位置 $(i, j)$ で $\frac{1}{2} P_1(i, j)$ がちょうど整数（$P_1(1,1)=P_1(2,2)=-2$ の位置では $-1$、$P_1(1,2)=P_1(2,1)=2$ の位置では $+1$）になります。したがって時刻 $t_1 = \frac{1}{2}$ の正しい丸めは $Q^{(1)}_1(i, j) = \frac{1}{2} P_1(i, j)$ ただ1通りに決まり、式\eqref{eq:ZQ}から計算した中継点 $Z_{Q^{(1)}}$ は「シート $1$ もシート $2$ も、4つのマスすべてが $1$」の表になります。
+  \item 前半区間 $[0, \frac{1}{2}]$ では差 $\Delta(i, j) = Q^{(1)}_1(i, j) - Q^{(0)}_1(i, j)$ が $(1,2)$ と $(2,1)$ で $+1$、$(1,1)$ と $(2,2)$ で $-1$ という4マスの輪1個（＝基本移動1回）になり、$X$ から「全マス $1$ の中継点」へ1手で移ります。後半区間 $[\frac{1}{2}, 1]$ でもまったく同じ差 $\Delta(i, j)$（基本移動1回）で「全マス $1$ の中継点」から $Y$ へ1手で移り、合計2手で到着します。もし区切り $t_1 = \frac{1}{2}$ を入れずにいきなり $0$ から $1$ へ飛ばそうとすると差が $\pm 2$ になってしまいますが、区切りを入れたおかげで各段階の差が必ず $-1, 0, +1$ に収まっていることが分かります。
+\end{itemize}
 
 %======================================================================
-\section{補足}\label{sec:lean}
+\section{補足とコンピュータによる形式検証}\label{sec:appendix}
 %======================================================================
 
-\paragraph{コンピュータによる検証。}
-定理\ref{thm:main}は、リポジトリの \texttt{lean/} にある Lean 4（版 4.19.0）のプログラムで形式的に証明されています。
-最終定理 \texttt{MinusOne.Connectivity.generate\_replay} は、周辺和の等しい $0$ 以上の表 $X, Y$ から
-基本移動の列を実際に計算し、その列を1手ずつ再生すると、全途中表が $-1$ 以上のまま $Y$ に着くことを述べています。
-使っている公理は Lean の標準的なもの（\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}）だけです。
-また Python の独立した検査プログラム（\texttt{audit/check.py}）で、生成した経路を確かめられます。
+\subsection{「途中もずっと $0$ に固定されたマス」がないことの意味}
 
-\paragraph{仮定について。}
-この文書では、どのマスにも基本移動で数を出し入れしてよい（「構造的ゼロ」がない）場合を扱っています。
-\S\ref{sec:chord}で弦のマスの値を一時的に $1$ 減らすので、いつも $0$ でなければならないマスがある場合には、この証明はそのままでは使えません。
+この文書の定理\ref{thm:main}では、すべてのマス $(i, j, k)$ が一時的に $-1$ を含む整数をとってよい設定を扱いました。第\ref{sec:standalone2}節の補題\ref{lem:single-loop}で長い輪を切るとき、輪の外にある「寄り道マス」$(r_1, c_2)$ を使って一時的に値を $1$ 減らしました。もし一部のマスに「途中の表でも絶対に $0$ のまま動かしてはならない（構造的ゼロ）」という追加ルールがある場合は、そのマスを寄り道マスとして借りることができないため、この証明の議論はそのままでは使えません。逆に言えば、そのような禁止マスがない通常の立体の数表であれば、どんな大きさ $I \times J \times K$ でも定理\ref{thm:main}が例外なく成り立ちます。
 
-\paragraph{この草稿の位置づけ。}
-これは読みやすさを優先した書き直しの草稿です。数学的な内容はリポジトリの \texttt{docs/proof.md} と同じですが、
-各段階の理由を省略せずに書き、記号を中学生向けに言いかえています。
-原論文の記述との第三者による照合や、先行研究との関係の確認はまだ終わっていません。
+\subsection{「中継点1つだけでは絶対に無理」な $5 \times 5 \times 5$ の表があること}
+
+実演1では中継点なし（$M=1$）、実演2では中継点1つ（$M=2$）で済みました。「どんな表 $X, Y$ でも、うまく $-1$ 以上の表 $Z$ を真ん中に1つだけ選べば、簡単な2段階だけで必ず行けるのではないか？」と思うかもしれませんが、実は $5 \times 5 \times 5$（すべての3種類の合計が $2$）の表の中に、\textbf{両端からの位置ごとの移動距離を $1$ 以下に抑える単一の中継表 $Z$ が1つも存在しない例}があることが証明されています（本リポジトリの \texttt{audit/example.json} および論文版 \texttt{paper/main.pdf} の Proposition~5.2）。第\ref{sec:assembly}節のように区切りの時刻 $t_0 < t_1 < \dots < t_M$ に沿って多段階の中継点を並べる仕組みは、そうした複雑な表もすべて統一的に解くために本質的な役割を果たしています（その $5 \times 5 \times 5$ の例も、この証明の手順で作られる30回の基本移動で結ばれます）。
+
+\subsection{Lean 4 による機械的な完全検証}
+
+人間の目で読む証明では「どこかに見落とした場合分けはないだろうか？」という心配がつきものですが、この文書の定理\ref{thm:main}とまったく同じ構成手順は、\textbf{Lean 4}（バージョン \texttt{4.19.0}）という定理証明支援ソフトウェアによってコンピュータ上で1行残らず形式的に検証されています（リポジトリの \texttt{lean/} ディレクトリ、全11ファイル）。
+
+具体的には、表 $X, Y$ のすべてのマスが $0$ 以上であること（\texttt{Nonnegative}）と3種類の合計がすべて等しいこと（\texttt{SameMargins}）だけを仮定して、実際に基本移動のリストを計算するプログラム \texttt{Connectivity.generate} を動かし、それを1手ずつ検査する再生プログラム \texttt{replay}（途中の表に1マスでも $-1$ 未満が出たら即座に失敗 \texttt{none} を返す）に通すと必ず \texttt{some Y} が返る、という定理 \texttt{MinusOne.Connectivity.generate\_replay}（および $I, J, K > 3$ の系 \texttt{conjecture14}）が未証明の仮定（\texttt{sorry}）ゼロで機械検証されています。
 
 \begin{thebibliography}{9}
-\bibitem{YB} R. Yoshida and D. Barnhill,
-  Connecting tables by allowing negative cell counts,
-  \textit{Journal of Statistical Theory and Practice} 18(3), Article 28 (2024);
-  arXiv:2205.07167. 予想14の出典。
-\bibitem{DO} J. A. De Loera and S. Onn,
-  Markov bases of three-way tables are arbitrarily complicated,
-  \textit{Journal of Symbolic Computation} 41(2), 173--181 (2006).
-\bibitem{BB} F. Bunea and J. Besag,
-  MCMC in $I \times J \times K$ contingency tables,
-  in \textit{Monte Carlo Methods}, Fields Institute Communications 26, 25--36 (2000).
+\bibitem{YB} Ruriko Yoshida and David Barnhill,
+  \textit{Connecting Tables by Allowing Negative Cell Counts},
+  Journal of Statistical Theory and Practice \textbf{18}(3), Article 28 (2024);
+  プレプリント \texttt{arXiv:2205.07167}. （$I, J, K > 3$ の場合の予想14を提出した原論文。）
+\bibitem{ADS} F\'elix Almendra-Hern\'andez, Jes\'us A. De Loera, and Sonja Petrovi\'c,
+  \textit{Markov Bases: A 25 Year Update},
+  Journal of the American Statistical Association \textbf{119}(546), 1667--1682 (2024). （分割表を結ぶ移動集合と負値緩和についての解説論文。）
+\bibitem{DO} Jes\'us A. De Loera and Shmuel Onn,
+  \textit{Markov Bases of Three-Way Tables Are Arbitrarily Complicated},
+  Journal of Symbolic Computation \textbf{41}(2), 173--181 (2006). （途中の表を $0$ 以上に制限すると、どんな有限種類の基本パターンだけでは足りなくなることの証明。）
+\bibitem{BB} Florentina Bunea and Julian Besag,
+  \textit{MCMC in $I \times J \times K$ Contingency Tables},
+  Fields Institute Communications \textbf{26}, 25--36 (2000). （途中の表で $-1$ を許す考え方の先駆的研究と、シート2枚 $K=2$ の場合の連結性。）
 \end{thebibliography}
 
 \end{document}

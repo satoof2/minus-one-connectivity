@@ -28,7 +28,7 @@
 - **判明したこと**: D・E・F を統合した `Connectivity.lean` はキャッシュなし環境で再現可能にビルドでき、Lean 側の経路生成器が出す移動列は `5×5×5` の非自明例を含め独立検査器でも下限 `−1`・終点一致を満たす。また、全セルで `−1` まで許すモデルでは V-013 が任意サイズで肯定的に解決されたため、非負端点間の連結性を妨げる反例はこのモデル内には存在しない（V-002 への帰結）。
 - **残った論点**:
   1. 形式定義（`MinusOne.lean`・`PrefixModel.lean`・`Connectivity.lean`）と問題文・Yoshida–Barnhill 予想14の定式化との第三者照合、および文献上の先取性確認。
-  2. [verification.md](../verification.md) の V-002（「連結性を妨げる条件」、現在「未着手」）を、V-013 成立を受けて「全セル −1 緩和では障害なし（追加制約による障害は `002-structural-zeros`・`003-bounded-tables` で扱う）」と整理するか。
+  2. [verification.md](verification.md) の V-002（「連結性を妨げる条件」、現在「未着手」）を、V-013 成立を受けて「全セル −1 緩和では障害なし（追加制約による障害は `002-structural-zeros`・`003-bounded-tables` で扱う）」と整理するか。
   3. [audit/README.md](../audit/README.md) 末尾の「証明支援系による形式検証は未了」という旧記述の更新と、`check_lean.py` の追記提案（並行セッションのコミット `891fbbd` と競合しないよう共有ファイルは未変更のまま本ノートに記録）。
 - **次に試す具体的な手順**:
   1. `MinusOne.lean`・`PrefixModel.lean`・`Connectivity.lean` の仕様部分（`Table`, `Move`, `Safe`, `replay_spec`, `SameMargins`, `conjecture14`）のみを対象に、定義の過不足がないか独立レビューにかける。

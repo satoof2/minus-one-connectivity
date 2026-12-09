@@ -1,6 +1,6 @@
 # V-013 担当 B　行列の有理丸めと周辺和保存の形式検証
 
-[問題定義](../problem.md)・[要検証事項](../verification.md)・[一般証明](2026-12-09-prefix-rounding-proof.md)・[並行検証計画](2026-12-09-lean-parallel-plan-v013e.md)・[統合進捗](2026-12-09-lean-integration-status-v013f.md)・[Lean 実装](../lean/MatrixRounding.lean)
+[問題定義](problem.md)・[要検証事項](verification.md)・[一般証明](2026-12-09-prefix-rounding-proof.md)・[並行検証計画](2026-12-09-lean-parallel-plan-v013e.md)・[統合進捗](2026-12-09-lean-integration-status-v013f.md)・[Lean 実装](../lean/MatrixRounding.lean)
 
 ## 判定と統合用の型
 

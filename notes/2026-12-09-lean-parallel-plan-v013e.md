@@ -2,7 +2,7 @@
 
 最新の担当別判定と残件は[A 受入後の進捗表](2026-12-09-lean-integration-status-v013f.md)を参照。
 
-目標は任意の正の I,J,K と、三種類の二次周辺和が等しい非負整数表 X,Y から List (Move I J K) を計算し、replay X が some Y を返す定理を得ること。構造的ゼロは課さない。[問題](../problem.md)・[判定](../verification.md)・[数学的証明](2026-12-09-prefix-rounding-proof.md)
+目標は任意の正の I,J,K と、三種類の二次周辺和が等しい非負整数表 X,Y から List (Move I J K) を計算し、replay X が some Y を返す定理を得ること。構造的ゼロは課さない。[問題](problem.md)・[判定](verification.md)・[数学的証明](2026-12-09-prefix-rounding-proof.md)
 
 ## 出発点と共通仕様
 

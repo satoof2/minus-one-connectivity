@@ -1,6 +1,6 @@
 # V-013 担当 E　単一内部境界の閉路列から基本移動列への構成
 
-[問題定義](../problem.md)・[要検証事項](../verification.md)・[一般証明](2026-12-09-prefix-rounding-proof.md)・[統合計画と引継ぎ](2026-12-09-lean-integration-handoffs-v013i.md)・[Lean 実装](../lean/BoundaryPath.lean)
+[問題定義](problem.md)・[要検証事項](verification.md)・[一般証明](2026-12-09-prefix-rounding-proof.md)・[統合計画と引継ぎ](2026-12-09-lean-integration-handoffs-v013i.md)・[Lean 実装](../lean/BoundaryPath.lean)
 
 ## 判定と統合用の型
 

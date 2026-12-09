@@ -1,6 +1,6 @@
 # V-013 の主張と Lean 4 検証計画
 
-[問題の定義](../problem.md)・[判定記録](../verification.md)・[一般証明](2026-12-09-prefix-rounding-proof.md)
+[問題の定義](problem.md)・[判定記録](verification.md)・[一般証明](2026-12-09-prefix-rounding-proof.md)
 
 V-013 は任意の正の有限サイズで、三種類の二次周辺和を共有する非負整数端点間の有限経路を構成する。構造的ゼロは課さない。これは各軸が4以上の場合に Yoshida–Barnhill の予想14を含む。原文の予想中の I×J×J は直前の文と量化に従い I×J×K と読む。現判定は一般証明の記録あり、第三者検証・形式検証は未了。[原論文 §6](https://arxiv.org/pdf/2205.07167#page=13)
 

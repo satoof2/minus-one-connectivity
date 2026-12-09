@@ -35,13 +35,13 @@ Every basic move leaves all two-way margins unchanged. If every intermediate tab
 **Prior cases and structural sharpness:**
 - Connectivity under $`-1`$ relaxation was previously proved for $`2 \times J \times K`$ (Bunea & Besag 2000; Rapallo & Yoshida 2010; Yoshida & Barnhill 2024, Theorem 13), $`3 \times 3 \times K`$ (Lee 2018), and $`3 \times 4 \times K`$ (Yoshida & Barnhill 2024, Proposition 11), leaving $`I, J, K > 3`$ open as Conjecture 14.
 - **Sharpness of $`-1`$:** Already for $`3 \times 3 \times 2`$ (equivalently $`2 \times 3 \times 3`$), there exist distinct nonnegative tables with identical two-way margins from which *every* basic move creates a $`-1`$ cell (see Section 1.3 and Section 6.1 of [`paper/main.pdf`](paper/main.pdf)).
-- **Necessity of multi-step waypoints:** There exist $`5 \times 5 \times 5`$ tables ([`audit/example.json`](audit/example.json), Proposition 6.4 of [`paper/main.pdf`](paper/main.pdf)) admitting **no single common integer intermediate table** $`Z`$ (even allowing arbitrarily negative entries) within vertical transfer distance $`1`$ of both endpoints.
+- **Necessity of multi-step waypoints:** There exist $`5 \times 5 \times 5`$ tables ([`audit/example.json`](audit/example.json), Proposition 6.2 of [`paper/main.pdf`](paper/main.pdf)) admitting **no single common integer intermediate table** $`Z`$ (even allowing arbitrarily negative entries) within vertical transfer distance $`1`$ of both endpoints.
 
 ### Proof Sketch
 
 For $`0 \le t \le 1`$, the straight-line fractional mixture $`W_t(i, j, k) = (1 - t) X(i, j, k) + t Y(i, j, k)`$ satisfies $`W_t(i, j, k) \ge 0`$ everywhere and shares all two-way margins of $`X`$, but has fractional entries. Rounding each cell $`W_t(i, j, k)`$ independently fails for two reasons: it breaks the two-way margins, and rounding errors on adjacent layers $`k`$ and $`k + 1`$ can add up (e.g. $`-0.9 + (-0.9) = -1.8`$) and drop $`Z(i, j, k) + Z(i, j, k + 1)`$ to $`-2`$. Our construction overcomes this in three steps:
 
-1. **Idea 1 — Zero-line-sum rounding of cumulative layer differences:**
+1. **Cumulative layer rounding:**
    Place horizontal cuts $`\ell = 0, 1, \dots, K`$ between layers and form the cumulative layer difference at each position $`(i, j)`$:
    $$P_\ell(i, j) = \sum_{k=1}^{\ell} \bigl(Y(i, j, k) - X(i, j, k)\bigr) \qquad \bigl(P_0(i, j) = P_K(i, j) = 0\bigr).$$
    For every cut $`\ell`$, all row sums and column sums of $`P_\ell`$ are $`0`$. By **Planar Grid Theorem I** (Section 4 of [`paper/main.pdf`](paper/main.pdf)), we can round $`t P_\ell(i, j)`$ to an integer grid $`Q_\ell(i, j)`$ satisfying $`\lfloor t P_\ell(i, j) \rfloor \le Q_\ell(i, j) \le \lceil t P_\ell(i, j) \rceil`$ (where $`\lfloor x \rfloor`$ and $`\lceil x \rceil`$ denote floor and ceiling, so $`|Q_\ell(i, j) - t P_\ell(i, j)| < 1`$) while keeping $`\sum_{j=1}^{J} Q_\ell(i, j) = 0`$ and $`\sum_{i=1}^{I} Q_\ell(i, j) = 0`$. Reconstructing
@@ -50,10 +50,10 @@ For $`0 \le t \le 1`$, the straight-line fractional mixture $`W_t(i, j, k) = (1 
    $$\sum_{k=a}^{b} Z_Q(i, j, k) = \underbrace{\sum_{k=a}^{b} W_t(i, j, k)}_{\ge\, 0} + \underbrace{\bigl(Q_b(i, j) - t P_b(i, j)\bigr)}_{>\, -1} - \underbrace{\bigl(Q_{a-1}(i, j) - t P_{a-1}(i, j)\bigr)}_{<\, 1} > -2.$$
    Since the left-hand side is an integer strictly greater than $`-2`$, it is at least $`-1`$. Setting $`b = a`$ and $`b = a + 1`$ guarantees **both $`Z_Q(i, j, k) \ge -1`$ and $`Z_Q(i, j, k) + Z_Q(i, j, k + 1) \ge -1`$ simultaneously**.
 
-2. **Idea 2 — Rational threshold times and one-cut-at-a-time midpoint updates:**
+2. **Threshold times and midpoints:**
    Sort all rational times $`t \in [0, 1]`$ where some $`t P_\ell(i, j)`$ hits an integer into $`0 = t_0 < t_1 < \dots < t_M = 1`$. Because no integer is crossed on the open interval $`(t_s, t_{s+1})`$, the waypoint roundings $`Q^{(s)}`$ at $`t_s`$ and $`Q^{(s+1)}`$ at $`t_{s+1}`$ are **both** valid unit-roundings at the common midpoint $`t^* = \frac{1}{2}(t_s + t_{s+1})`$. Replacing $`Q^{(s)}_\ell`$ by $`Q^{(s+1)}_\ell`$ one internal cut $`\ell = 1, \dots, K - 1`$ at a time keeps every hybrid state valid at $`t^*`$, restricts the change to just the two adjacent layers $`\ell`$ and $`\ell + 1`$, and ensures $`\Delta(i, j) = Q^{(s+1)}_\ell(i, j) - Q^{(s)}_\ell(i, j) \in \{-1, 0, +1\}`$.
 
-3. **Idea 3 — Cell-disjoint alternating cycles and detour splitting via $`A(i_*, j_*) + B(i_*, j_*) \ge -1`$:**
+3. **Cycle splitting via detour cells:**
    Between adjacent layers $`A(i, j)`$ and $`B(i, j)`$, **Planar Grid Theorem II** (Section 5 of [`paper/main.pdf`](paper/main.pdf)) decomposes $`\Delta(i, j) \in \{-1, 0, +1\}`$ into cell-disjoint alternating cycles. A $`4`$-cell cycle is a single $`2 \times 2 \times 2`$ basic move. A cycle of $`2m \ge 6`$ cells is split across an off-cycle detour position $`(i_*, j_*)`$ into two shorter cycles $`C_1, C_2`$ that temporarily decrement either $`A(i_*, j_*)`$ or $`B(i_*, j_*)`$ by $`1`$. Because $`A(i_*, j_*) + B(i_*, j_*) \ge -1`$, at least one of $`A(i_*, j_*) \ge 0`$ or $`B(i_*, j_*) \ge 0`$ holds; running first whichever sub-cycle decrements a $`\ge 0`$ entry keeps every intermediate cell $`\ge -1`$ after every single basic move, yielding a path of length $`O(I^2 J^2 K^3 \|Y - X\|_\infty)`$.
 
 ### Lean 4 Formal Verification
@@ -153,13 +153,13 @@ $$\sum_{j=1}^{J} X(i, j, k) = \sum_{j=1}^{J} Y(i, j, k) \text{（行の合計）
 **背景と最適性：**
 - $`-1`$ 緩和での基本移動連結性は、これまで $`2 \times J \times K`$（Bunea & Besag 2000; Rapallo & Yoshida 2010; Yoshida & Barnhill 2024, Theorem 13）、$`3 \times 3 \times K`$（Lee 2018）、$`3 \times 4 \times K`$（Yoshida & Barnhill 2024, Proposition 11）で証明されており、全軸4以上の一般ケースが予想14として未解決でした。
 - **下限 $`-1`$ の最適性：** $`3 \times 3 \times 2`$（軸を入れかえれば $`2 \times 3 \times 3`$）の時点で、どの基本移動を1回行っても必ず $`-1`$ が生じる非負表の対が存在します。
-- **多段階中継点の必要性：** [`audit/example.json`](audit/example.json)（[`paper/main.pdf`](paper/main.pdf) Proposition 6.4）の $`5 \times 5 \times 5`$ 例では、両端からの位置ごとの移動距離を $`1`$ 以下に抑える**単一の共通中継表 $`Z`$ は（たとえどんな負の整数を許しても）存在せず**、時刻を複数に区切って中継点を並べる仕組みが本質的に必要です。
+- **多段階中継点の必要性：** [`audit/example.json`](audit/example.json)（[`paper/main.pdf`](paper/main.pdf) Proposition 6.2）の $`5 \times 5 \times 5`$ 例では、両端からの位置ごとの移動距離を $`1`$ 以下に抑える**単一の共通中継表 $`Z`$ は（たとえどんな負の整数を許しても）存在せず**、時刻を複数に区切って中継点を並べる仕組みが本質的に必要です。
 
 ### 証明のスケッチ
 
 $`0 \le t \le 1`$ に対し、$`X`$ と $`Y`$ を $`(1-t):t`$ で混ぜた分数の表 $`W_t(i, j, k) = (1 - t) X(i, j, k) + t Y(i, j, k)`$ は、つねに全マス $`0`$ 以上で周辺和も $`X`$ と一致します。この分数の道をガイドラインにして近くに整数の表（中継点）を並べてつなぎたいのですが、$`W_t(i, j, k)`$ を1マスずつ別々に整数へ丸めると、(1) 周辺和が崩れ、(2) 隣り合うシート $`k`$ と $`k+1`$ を足したときに丸め誤差が積み重なって（例：$`-0.9 + (-0.9) = -1.8`$）2枚の和が $`-2`$ に落ちてしまいます。証明は次の3つのアイディアでこの壁を突破します：
 
-1. **アイディア1 — 各マスではなく「上からの累積の増減」を合計 $`0`$ のまま丸める：**
+1. **累積の増減の丸め：**
    重ねたシートの間の各切れ目 $`\ell \in \{0, 1, \dots, K\}`$ と各平面位置 $`(i, j)`$ ごとに、シート $`1`$ からシート $`\ell`$ までの累積の増減
    $$P_\ell(i, j) = \sum_{k=1}^{\ell} \bigl(Y(i, j, k) - X(i, j, k)\bigr) \qquad \bigl(P_0(i, j) = P_K(i, j) = 0\bigr)$$
    を作ります。どの切れ目 $`\ell`$ でも $`P_\ell`$ の各行の和・各列の和は $`0`$ です。そこで**平面マス目の定理I**を使い、$`t P_\ell(i, j)`$ を切り捨て $`\lfloor t P_\ell(i, j) \rfloor`$ 以上・切り上げ $`\lceil t P_\ell(i, j) \rceil`$ 以下（誤差の絶対値 $`1`$ 未満）に収めつつ、行の和も列の和も $`0`$ のままにした整数マス目 $`Q_\ell(i, j)`$ を選び、隣どうしの切れ目の引き算
@@ -168,11 +168,11 @@ $`0 \le t \le 1`$ に対し、$`X`$ と $`Y`$ を $`(1-t):t`$ で混ぜた分数
    $$\sum_{k=a}^{b} Z_Q(i, j, k) = \underbrace{\sum_{k=a}^{b} W_t(i, j, k)}_{0\text{ 以上}} + \underbrace{\bigl(Q_b(i, j) - t P_b(i, j)\bigr)}_{-1\text{ より大}} - \underbrace{\bigl(Q_{a-1}(i, j) - t P_{a-1}(i, j)\bigr)}_{1\text{ より小}} > -2$$
    となります。左辺は整数なので必ず $`-1`$ 以上となり、**1枚ずつの $`Z_Q(i, j, k) \ge -1`$（$`b = a`$）と、隣り合う2枚の和 $`Z_Q(i, j, k) + Z_Q(i, j, k + 1) \ge -1`$（$`b = a + 1`$）が同時に手に入ります**。
 
-2. **アイディア2 — $`t P_\ell(i, j)`$ が整数を横切る時刻で区切り、中点 $`t^*`$ で1切れ目ずつ取りかえる：**
+2. **区切りの時刻と中点：**
    どこかの $`t P_\ell(i, j)`$ が整数になる有理数の時刻をすべて集めて $`0 = t_0 < t_1 < \dots < t_M = 1`$ と並べます。隣り合う区切りの開区間 $`(t_s, t_{s+1})`$ ではどの値も整数を横切らないため、左端 $`t_s`$ の丸め $`Q^{(s)}`$ も右端 $`t_{s+1}`$ の丸め $`Q^{(s+1)}`$ も、真ん中の時刻 $`t^* = \frac{1}{2}(t_s + t_{s+1})`$ の切り捨て・切り上げ区間（幅 $`1`$ 以下）に共通して収まります。これにより、内部の切れ目 $`\ell = 1, \dots, K - 1`$ を1つずつ順番に $`Q^{(s)}_\ell`$ から $`Q^{(s+1)}_\ell`$ へ取りかえても途中の中継点はすべて時刻 $`t^*`$ の性質（全マス $`\ge -1`$ かつ隣接2枚の和も $`\ge -1`$）を保ち、しかも1回の取りかえで変化するのはシート $`\ell`$ とシート $`\ell + 1`$ の2枚だけ・差 $`\Delta(i, j) = Q^{(s+1)}_\ell(i, j) - Q^{(s)}_\ell(i, j)`$ も $`\{-1, 0, +1\}`$ だけになります。
 
-3. **アイディア3 — 2枚の差を重ならない「交互の輪」に分け、$`A(i_*, j_*) + B(i_*, j_*) \ge -1`$ を使って寄り道マスで切る：**
-   隣り合う2枚のシート $`A(i, j), B(i, j)`$ の間で $`\Delta(i, j) \in \{-1, 0, +1\}`$ を移す問題は、**平面マス目の定理II**で解きます。まず行・列の和が $`0`$ であることから $`\Delta`$ を互いに重ならない「$`+1, -1`$ が縦横交互に並ぶ輪」に分解します。4マスの輪はそのまま基本移動1回です。6マス以上の長い輪は、輪に含まれない1つの**寄り道マス** $`(i_*, j_*)`$ を借りて2つの短い輪 $`C_1, C_2`$ に切り分けます。片方だけを実行した直後、寄り道マスでは $`A(i_*, j_*)`$ か $`B(i_*, j_*)`$ の一方が一時的に $`1`$ 減りますが、アイディア1で用意した $`A(i_*, j_*) + B(i_*, j_*) \ge -1`$ により、2つの整数 $`A(i_*, j_*), B(i_*, j_*)`$ が両方同時に $`-1`$ であることは絶対にありません。したがって必ず $`0`$ 以上である側から先に $`1`$ を引く順序を選べ、1手ごとのすべての基本移動で全マス $`\ge -1`$ が保たれます。
+3. **交互の輪と寄り道マス：**
+   隣り合う2枚のシート $`A(i, j), B(i, j)`$ の間で $`\Delta(i, j) \in \{-1, 0, +1\}`$ を移す問題は、**平面マス目の定理II**で解きます。まず行・列の和が $`0`$ であることから $`\Delta`$ を互いに重ならない「$`+1, -1`$ が縦横交互に並ぶ輪」に分解します。4マスの輪はそのまま基本移動1回です。6マス以上の長い輪は、輪に含まれない1つの**寄り道マス** $`(i_*, j_*)`$ を借りて2つの短い輪 $`C_1, C_2`$ に切り分けます。片方だけを実行した直後、寄り道マスでは $`A(i_*, j_*)`$ か $`B(i_*, j_*)`$ の一方が一時的に $`1`$ 減りますが、累積の丸めで用意した $`A(i_*, j_*) + B(i_*, j_*) \ge -1`$ により、2つの整数 $`A(i_*, j_*), B(i_*, j_*)`$ が両方同時に $`-1`$ であることは絶対にありません。したがって必ず $`0`$ 以上である側から先に $`1`$ を引く順序を選べ、1手ごとのすべての基本移動で全マス $`\ge -1`$ が保たれます。
 
 ### Lean 4 による形式検証
 

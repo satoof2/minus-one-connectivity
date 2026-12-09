@@ -1,0 +1,36 @@
+name = "minusOne"
+version = "0.1.0"
+defaultTargets = ["MinusOne", "Hexagon", "Cycle", "SignedCycles", "TimeGrid", "MatrixRounding", "PrefixModel", "PrefixSafety", "GridStates", "BoundaryPath", "Connectivity"]
+
+[[lean_lib]]
+name = "MinusOne"
+
+[[lean_lib]]
+name = "Hexagon"
+
+[[lean_lib]]
+name = "Cycle"
+
+[[lean_lib]]
+name = "SignedCycles"
+
+[[lean_lib]]
+name = "TimeGrid"
+
+[[lean_lib]]
+name = "MatrixRounding"
+
+[[lean_lib]]
+name = "PrefixModel"
+
+[[lean_lib]]
+name = "PrefixSafety"
+
+[[lean_lib]]
+name = "GridStates"
+
+[[lean_lib]]
+name = "BoundaryPath"
+
+[[lean_lib]]
+name = "Connectivity"

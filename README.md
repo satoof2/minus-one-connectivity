@@ -4,7 +4,20 @@
 
 ## −1 緩和連結性
 
-同じ三種類の二次周辺和を持つ非負整数表の任意の対について、すべての途中表の全セルを −1 以上に保ちながら、基本移動だけで一方から他方へ到達できることを示す構成的証明を収録しています。対象は任意サイズの三元表で、セルごとの追加制約を課さない場合です。独立した第三者検証は未了です。[一般証明](problems/001-minus-one/notes/2026-12-09-prefix-rounding-proof.md) · [検証記録 V-013](problems/001-minus-one/verification.md#v-013-任意サイズで非負端点を-1-緩和で結べるか)
+同じ三種類の二次周辺和を持つ非負整数表の任意の対について、すべての途中表の全セルを −1 以上に保ちながら、基本移動だけで一方から他方へ到達できることを示す構成的証明を収録しています。対象は任意サイズの三元表で、セルごとの追加制約を課さない場合です。この一般定理は Lean 4 で形式検証済みです。原論文の記述との第三者照合と、文献上の先取性の確認は未了です。[一般証明](problems/001-minus-one/notes/2026-12-09-prefix-rounding-proof.md) · [Lean 形式化](problems/001-minus-one/lean/Connectivity.lean) · [検証記録 V-013](problems/001-minus-one/verification.md#v-013-任意サイズで非負端点を-1-緩和で結べるか)
+
+## Lean による形式検証
+
+`problems/001-minus-one/lean/` に Lean 4.19.0 の形式化があります。主定理 `MinusOne.Connectivity.generate_replay` は、任意サイズの非負整数表 `x, y` が三種類の二次周辺和を共有するとき、計算可能な関数 `generate` が返す移動列について `replay x moves = some y` を示します。`replay` は全途中表のセル値が −1 以上であることを各手で検査します。依存する公理は `propext`, `Classical.choice`, `Quot.sound` だけで、`sorry` は含みません。
+
+```sh
+cd problems/001-minus-one/lean
+lake build
+echo 'import Connectivity
+#print axioms MinusOne.Connectivity.generate_replay' | lake env lean --stdin
+```
+
+ビルド後に `problems/001-minus-one/` で `python3 -B audit/check_lean.py 入力.json` を実行すると、Lean が生成した経路を独立検査器 `check.py` で再生できます。各モジュールの役割と再検証の詳細は[統合記録](problems/001-minus-one/notes/2026-12-09-lean-connectivity-v013l.md)にあります。
 
 ## 経路を検査する
 

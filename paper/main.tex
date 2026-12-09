@@ -127,7 +127,7 @@ Given distinct pairs $i \neq i'$ in $[I]$, $j \neq j'$ in $[J]$, and $k \neq k'$
 We denote by $\B_{I,J,K}$ the set of all basic moves of size $I \times J \times K$.
 \end{definition}
 
-Explicitly, $M(i, i'; j, j'; k, k')$ equals $+1$ at $(i,j,k), (i,j',k'), (i',j',k), (i',j,k')$, equals $-1$ at $(i,j',k), (i,j,k'), (i',j,k), (i',j',k')$, and vanishes on all remaining $IJK - 8$ cells, agreeing verbatim with~\cite[Definition~4]{YoshidaBarnhill2024}. Since $\delta_{i',i} = -\delta_{i,i'}$, we have $-M(i, i'; j, j'; k, k') = M(i', i; j, j'; k, k')$, so $\B_{I,J,K} = -\B_{I,J,K}$ is closed under negation.
+Explicitly, $M(i, i'; j, j'; k, k')$ equals $+1$ at $(i,j,k)$, $(i,j',k')$, $(i',j',k)$, and $(i',j,k')$, equals $-1$ at $(i,j',k)$, $(i,j,k')$, $(i',j,k)$, and $(i',j',k')$, and vanishes on all remaining $IJK - 8$ cells, agreeing verbatim with~\cite[Definition~4]{YoshidaBarnhill2024}. Since $\delta_{i',i} = -\delta_{i,i'}$, we have $-M(i, i'; j, j'; k, k') = M(i', i; j, j'; k, k')$, so $\B_{I,J,K} = -\B_{I,J,K}$ is closed under negation.
 
 \begin{lemma}[Margin conservation]\label{lem:margins}
 Every basic move $M \in \B_{I,J,K}$ satisfies $AM = 0$; that is, $M_{+cl} = 0$, $M_{r+l} = 0$, and $M_{rc+} = 0$ for all $r, c, l$.
@@ -239,7 +239,7 @@ for all $(i, j) \in [I] \times [J]$.
 Apply Theorem~\ref{thm:interval-safe} with $(u, v) = (k-1, k)$ and $(u, v) = (k-1, k+1)$, respectively.
 \end{proof}
 
-\section{Time Discretization, Cycle Decomposition, and Safe Chord Splitting}\label{sec:path}
+\section{Time Discretization, Cycle Decomposition, and Chord Splitting}\label{sec:path}
 
 To pass from static rounded snapshots to a sequence of $2 \times 2 \times 2$ basic moves, we first construct a finite time grid whose consecutive rounded states share a common midpoint rounding box.
 
@@ -437,8 +437,9 @@ Accordingly, \texttt{replay x ms = some y} holds if and only if every state alon
 
 With \texttt{Nonnegative x} ($\forall i, j, k,\ 0 \le x_{ijk}$) and \texttt{SameMargins x y} (equality of all three \texttt{axisSum} families), the top-level theorems in \texttt{Connectivity.lean} take the exact form:
 \begin{verbatim}
-theorem generate_replay {x y : Table I J K} (hx : Nonnegative x) (hy : Nonnegative y)
-    (hm : SameMargins x y) : replay x (generate hx hy hm).val = some y
+theorem generate_replay {x y : Table I J K}
+    (hx : Nonnegative x) (hy : Nonnegative y) (hm : SameMargins x y) :
+    replay x (generate hx hy hm).val = some y
 
 theorem conjecture14 (_hi : 3 < I) (_hj : 3 < J) (_hk : 3 < K)
     {x y : Table I J K} (hx : Nonnegative x) (hy : Nonnegative y)
@@ -448,13 +449,15 @@ theorem conjecture14 (_hi : 3 < I) (_hj : 3 < J) (_hk : 3 < K)
 \subsection{Module Architecture and Axiom Audit}
 
 The formalization comprises $11$ Lean modules totaling roughly $2{,}850$ lines of code:
+{\sloppy
 \begin{itemize}[nosep]
-  \item \texttt{MinusOne.lean} \& \texttt{PrefixModel.lean}: core specification of tables, moves, \texttt{Safe}, \texttt{replay}, margin conservation, cumulative differences, and table restoration;
-  \item \texttt{MatrixRounding.lean} \& \texttt{TimeGrid.lean}: constructive zero-line-sum rounding (\texttt{roundMatrix}, Proposition~\ref{prop:matrix-rounding}) and the LCM midpoint divisibility theorem (Lemma~\ref{lem:midpoint});
-  \item \texttt{PrefixSafety.lean} \& \texttt{GridStates.lean}: telescoping contiguous-interval safety (Theorem~\ref{thm:interval-safe}) and assembly of endpoint/midpoint grid states;
-  \item \texttt{SignedCycles.lean}, \texttt{Hexagon.lean}, \& \texttt{Cycle.lean}: sign-consistent cycle decomposition (Lemma~\ref{lem:cycle-decomp}) and recursive safe chord splitting (Proposition~\ref{prop:chord-split});
-  \item \texttt{BoundaryPath.lean} \& \texttt{Connectivity.lean}: single-boundary transitions, materialization of rounded grid states into \texttt{Vector} caches for efficient evaluation, and the global sweep proving \texttt{generate\_replay} and \texttt{conjecture14}.
+  \item \texttt{MinusOne.lean} and \texttt{PrefixModel.lean}: core specification of tables, moves, \texttt{Safe}, \texttt{replay}, margin conservation, cumulative differences, and table restoration;
+  \item \texttt{MatrixRounding.lean} and \texttt{TimeGrid.lean}: constructive balanced rounding (\texttt{roundMatrix}, Proposition~\ref{prop:matrix-rounding}) and the LCM midpoint divisibility lemma (Lemma~\ref{lem:midpoint});
+  \item \texttt{PrefixSafety.lean} and \texttt{GridStates.lean}: contiguous-interval safety via telescoping bounds (Theorem~\ref{thm:interval-safe}) and endpoint/midpoint grid states;
+  \item \texttt{SignedCycles.lean}, \texttt{Hexagon.lean}, and \texttt{Cycle.lean}: sign-consistent cycle extraction (Lemma~\ref{lem:cycle-decomp}) and recursive chord splitting (Proposition~\ref{prop:chord-split});
+  \item \texttt{BoundaryPath.lean} and \texttt{Connectivity.lean}: single-boundary transitions, \texttt{Vector} caching of rounded grid states for fast evaluation, and the global sweep establishing \texttt{generate\_replay} and \texttt{conjecture14}.
 \end{itemize}
+\par}
 
 Querying \texttt{\#print axioms} on \texttt{generate\_replay} and \texttt{conjecture14} in a clean build from source confirms that both theorems depend solely on Lean's three standard foundational axioms (\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}), with zero occurrences of \texttt{sorryAx}, \texttt{native\_decide}, or user-declared axioms. As an external sanity check, evaluating \texttt{Connectivity.generate} inside Lean on finite benchmarks---including the $5 \times 5 \times 5$ instance of Proposition~\ref{prop:no-midpoint}---and piping the resulting move lists into a standalone Python verifier reproduces a valid $30$-move trajectory with minimum intermediate cell count $-1$.
 

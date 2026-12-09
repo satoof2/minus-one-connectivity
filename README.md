@@ -90,7 +90,7 @@ See [`audit/README.md`](audit/README.md) for certificate format and test coverag
 
 ### Repository Structure
 
-- [`paper/main.tex`](paper/main.tex) — Self-contained LaTeX manuscript and BibTeX bibliography ([`paper/references.bib`](paper/references.bib))
+- [`paper/main.pdf`](paper/main.pdf) · [`paper/main.tex`](paper/main.tex) — Compiled PDF paper, LaTeX manuscript, and BibTeX bibliography ([`paper/references.bib`](paper/references.bib))
 - [`docs/proof.md`](docs/proof.md) — Self-contained mathematical proof (English & Japanese)
 - [`docs/specification-audit.md`](docs/specification-audit.md) — Line-by-line specification audit against Yoshida–Barnhill Conjecture 14
 - [`lean/`](lean/) — Lean 4.19.0 formal proof and executable path generator
@@ -155,7 +155,7 @@ python3 -B check_lean.py example.json
 
 ### ディレクトリ構成
 
-- [`paper/main.tex`](paper/main.tex) — LaTeX 論文原稿および BibTeX 書誌ファイル（[`paper/references.bib`](paper/references.bib)）
+- [`paper/main.pdf`](paper/main.pdf) · [`paper/main.tex`](paper/main.tex) — コンパイル済み論文 PDF・LaTeX 原稿・BibTeX 書誌ファイル（[`paper/references.bib`](paper/references.bib)）
 - [`docs/proof.md`](docs/proof.md) — 構成的証明の全文と最適性・限界の解説（日英併記）
 - [`docs/specification-audit.md`](docs/specification-audit.md) — Yoshida–Barnhill 予想14と Lean 仕様定義の項目別照合記録（日英併記）
 - [`lean/`](lean/) — Lean 4.19.0 による形式証明および実行可能な経路生成器

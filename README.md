@@ -10,7 +10,7 @@ This repository provides a top-down constructive proof and a complete **Lean 4**
 
 ### Manuscripts in `paper/`
 
-- **[`paper/main.pdf`](paper/main.pdf)** ([`paper/main.tex`](paper/main.tex)) — Top-down English paper with 13 diagrams, worked examples, two self-contained 2D grid modules (Sections 4 and 5, readable independently), a $`5 \times 5 \times 5`$ parity obstruction, and Lean 4 formalization details.
+- **[`paper/main.pdf`](paper/main.pdf)** ([`paper/main.tex`](paper/main.tex)) — English paper with diagrams, worked examples, two self-contained 2D grid modules (Sections 4 and 5, readable independently), a $`5 \times 5 \times 5`$ parity obstruction, and Lean 4 formalization details.
 - **[`paper/elementary-draft.pdf`](paper/elementary-draft.pdf)** ([`paper/elementary-draft.tex`](paper/elementary-draft.tex)) — Self-contained Japanese exposition written at a middle- and high-school mathematics level, defining every term and symbol from scratch with explicit cell indices and step-by-step illustrations.
 
 ### Problem Setup and Main Result

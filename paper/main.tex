@@ -16,7 +16,6 @@
 \setlength{\parskip}{0.42em}
 \setlength{\parindent}{0pt}
 
-% Colorboxes matching elementary-draft.tex
 \newtcolorbox{goalbox}[1]{
   colback=blue!4!white,
   colframe=blue!55!black,
@@ -102,9 +101,7 @@
   \end{scope}
 }
 
-\title{\textbf{Connecting Three-Way Contingency Tables\\via Basic Moves with $-1$ Cell Relaxation}\\[4pt]
-\large A Top-Down Constructive Proof and Formal Verification in Lean~4}
-% Replace \author{} with author name(s) and affiliation(s) before journal submission.
+\title{\textbf{Connecting Three-Way Contingency Tables\\via Basic Moves with $-1$ Cell Relaxation}}
 \author{}
 \date{}
 
@@ -112,9 +109,7 @@
 \maketitle
 
 \begin{abstract}
-In a three-way $I \times J \times K$ contingency table of nonnegative integers, a $2 \times 2 \times 2$ \emph{basic move} adds $+1$ and $-1$ alternately to the eight corners of a $2 \times 2 \times 2$ subtable, preserving all row sums, column sums, and vertical (tube) sums. Whereas connecting two tables with identical two-way sums through \emph{nonnegative} intermediate tables requires move sets (Markov bases) of arbitrarily large degree as $I, J, K$ grow, Yoshida and Barnhill (2024) conjectured that allowing intermediate cell counts to drop to $-1$ makes $2 \times 2 \times 2$ basic moves alone sufficient whenever $I, J, K > 3$. We prove this conjecture in full generality: for arbitrary positive integers $I, J, K$, any two nonnegative integer tables of size $I \times J \times K$ with identical two-way sums are connected by a finite sequence of $2 \times 2 \times 2$ basic moves along which every intermediate cell count remains at least $-1$.
-
-To make the proof completely transparent, this paper is organized top-down. We first explain why naive cell-by-cell rounding fails and introduce the three guiding ideas of our construction---(1)~zero-line-sum rounding of \emph{cumulative} layer differences, whose telescoping errors keep both every single layer and every adjacent pair of layers at least $-1$; (2)~midpoint transitions across rational threshold times, updating one layer boundary at a time; and (3)~safe splitting of long alternating cycles via an off-cycle detour cell. We then assemble the complete proof of the main theorem from two purely two-dimensional grid theorems, each proved in its own self-contained section that can be read independently of the rest of the paper. Worked examples, a $5 \times 5 \times 5$ parity obstruction showing that no single common intermediate table suffices in general, and a complete axiom-clean formalization in Lean~4 complement the proof.
+Any two nonnegative integer three-way tables with the same two-way margins can be connected by $2 \times 2 \times 2$ basic moves while every intermediate entry remains at least $-1$. Our construction applies in all finite dimensions and proves Conjecture~14 of Yoshida and Barnhill. It rounds cumulative layer differences along the segment between the two tables and joins successive rounded tables by transfers between adjacent layers.
 \end{abstract}
 
 \noindent\textbf{Keywords:} three-way contingency table, no-three-way interaction model, Markov basis, $2 \times 2 \times 2$ basic move, negative cell count relaxation, zero-sum matrix rounding, formal verification.
@@ -141,7 +136,7 @@ To bypass full Markov bases in Markov chain Monte Carlo (MCMC) sampling, Bunea a
 \end{itemize}
 Whether $2 \times 2 \times 2$ basic moves connect every three-way fiber under $-1$ relaxation when all three dimensions exceed $3$ remained open and was formulated as \textbf{Conjecture~14} by Yoshida and Barnhill~\cite{YoshidaBarnhill2024}.
 
-In this paper we resolve Conjecture~14 affirmatively for all finite dimensions $I, J, K$. Before describing the proof, we define every term and piece of notation from scratch. Throughout the paper---including the intuitive overview in Section~\ref{sec:ideas}---every term is defined at or before its first appearance, and every cell index $(i, j, k)$ or $(i, j)$ and summation range $\sum_{k=a}^{b}$ is written explicitly.
+In this paper we resolve Conjecture~14 affirmatively for all finite dimensions $I, J, K$.
 
 \subsection{Three-Way Tables, Two-Way Sums, and Basic Moves}
 
@@ -312,50 +307,13 @@ Then there exists a finite sequence of $2 \times 2 \times 2$ basic moves (Defini
 For all integers $I > 3$, $J > 3$, and $K > 3$, let $\F$ be any fiber of nonnegative integer $I \times J \times K$ tables with fixed two-way sums~(A), (B), (C), and let $\Fbar$ be the corresponding $-1$-relaxed fiber of integer tables having the same two-way sums and satisfying $Z(i, j, k) \ge -1$ for all $(i, j, k)$. Then every pair of tables $X, Y \in \F$ is connected within $\Fbar$ by $2 \times 2 \times 2$ basic moves.
 \end{corollary}
 
-\paragraph{Organization of the paper.}
-Figure~\ref{fig:roadmap} shows how the paper is structured:
-\begin{itemize}[nosep]
-  \item \textbf{Section~\ref{sec:ideas}} presents the top-down design of the proof and its three core ideas, explaining intuitively (with figures and numerical examples, and without undefined terms) why naive approaches fail and how each obstacle is overcome.
-  \item \textbf{Section~\ref{sec:assembly}} states two purely two-dimensional grid theorems (Theorems~\ref{thm:planar1} and~\ref{thm:planar2}) and uses them as black-box building blocks to give the complete proof of Theorem~\ref{thm:main}, Corollary~\ref{cor:conjecture14}, and a polynomial path-length bound.
-  \item \textbf{Sections~\ref{sec:planar1} and~\ref{sec:planar2}} prove Theorems~\ref{thm:planar1} and~\ref{thm:planar2}, respectively. Each of these two sections re-introduces its own 2D definitions from scratch so that \textbf{it can be read completely on its own} without reading Sections~\ref{sec:intro}--\ref{sec:assembly}.
-  \item \textbf{Section~\ref{sec:examples-obstructions}} traces our constructive algorithm by hand on concrete tables (including a $2$-move solution to Example~\ref{ex:stuck}), proves sharpness of $-1$, and establishes a $5 \times 5 \times 5$ parity obstruction showing that no single intermediate table suffices in general.
-  \item \textbf{Section~\ref{sec:lean}} describes our axiom-clean formalization of the algorithm and theorem in Lean~4.
-\end{itemize}
 
-\begin{figure}[htb]
-\centering
-\begin{tikzpicture}[
-  box/.style={draw,rounded corners=2mm,align=center,font=\small,inner sep=5pt,line width=0.7pt},
-  arr/.style={-{Stealth[length=2.4mm]},thick,black!75}
-]
-  \node[box,fill=blue!6,draw=blue!55!black,minimum width=14.4cm] (s1) at (0,3.25)
-    {\textbf{Section~\ref{sec:intro} \ Setup \& Main Theorem:} Definitions, stuck $3\times 3\times 2$ pair, Theorem~\ref{thm:main}};
-  \node[box,fill=orange!8,draw=orange!65!black,minimum width=14.4cm] (s2) at (0,2.15)
-    {\textbf{Section~\ref{sec:ideas} \ Top-Down Design (3 Ideas):} Why naive rounding fails \& intuitive blueprint};
-  \node[box,fill=blue!6,draw=blue!55!black,minimum width=14.4cm] (s3) at (0,1.05)
-    {\textbf{Section~\ref{sec:assembly} \ Assembly Proof:} Complete proof of Theorem~\ref{thm:main} from the two 2D theorems below};
-  \node[box,fill=green!7,draw=green!45!black,minimum width=6.95cm] (s4) at (-3.72,-0.38)
-    {\textbf{Section~\ref{sec:planar1} [Standalone 2D Module I]}\\Planar Grid Theorem I (Theorem~\ref{thm:planar1})\\Zero-line-sum rounding of a fractional grid};
-  \node[box,fill=green!7,draw=green!45!black,minimum width=6.95cm] (s5) at (3.72,-0.38)
-    {\textbf{Section~\ref{sec:planar2} [Standalone 2D Module II]}\\Planar Grid Theorem II (Theorem~\ref{thm:planar2})\\$-1$-safe transfer between two integer grids};
-  \node[box,fill=black!4,draw=black!50,minimum width=14.4cm] (s6) at (0,-1.8)
-    {\textbf{Section~\ref{sec:examples-obstructions} \ Worked Examples \& $5\times 5\times 5$ Obstruction} \quad/\quad \textbf{Section~\ref{sec:lean} \ Lean~4 Verification}};
-
-  \draw[arr] (s1) -- (s2);
-  \draw[arr] (s2) -- (s3);
-  \draw[arr] (s4.north) -- (s4.north |- s3.south);
-  \draw[arr] (s5.north) -- (s5.north |- s3.south);
-  \draw[arr] (s3.south) -- (s6.north);
-\end{tikzpicture}
-\caption{Architecture of the paper. The main narrative flows top-down from Section~\ref{sec:intro} to Section~\ref{sec:assembly}, while the two non-trivial 2D ingredients (Sections~\ref{sec:planar1} and~\ref{sec:planar2}, shaded green) are completely self-contained and can each be read independently.}
-\label{fig:roadmap}
-\end{figure}
 
 % =============================================================================
-\section{Top-Down Proof Design and the Three Core Ideas}\label{sec:ideas}
+\section{Outline of the Construction}\label{sec:ideas}
 % =============================================================================
 
-Prior proofs for $3 \times 3 \times K$~\cite{Lee2018} and $3 \times 4 \times K$~\cite{YoshidaBarnhill2024} inspected a finite catalog of indispensable Markov basis moves and decomposed each move by hand. Because no finite catalog exists as $I, J, K$ grow~\cite{DeLoeraOnn2006}, a general proof must construct a path directly from $X$ and $Y$ without enumerating Markov bases. Let us design such a construction from the top down.
+Prior proofs for $3 \times 3 \times K$~\cite{Lee2018} and $3 \times 4 \times K$~\cite{YoshidaBarnhill2024} inspected a finite catalog of indispensable Markov basis moves and decomposed each move by hand. Because no finite catalog exists as $I, J, K$ grow~\cite{DeLoeraOnn2006}, a general proof must construct a path directly from $X$ and $Y$ without enumerating Markov bases.
 
 \subsection{Starting Point: The Fractional Straight-Line Guide $W_t$}
 
@@ -373,9 +331,9 @@ This table $W_t$ automatically enjoys three ideal properties:
     = \bigl((1 - t) + t\bigr) \sum_{j=1}^{J} X(i, j, k) = \sum_{j=1}^{J} X(i, j, k).
   \]
 \end{itemize}
-The only defect is that for intermediate times such as $t = \frac{1}{3}$, entries $W_t(i, j, k)$ are generally fractions rather than integers. This suggests a two-stage top-down blueprint (Figure~\ref{fig:blueprint}):
+The only defect is that for intermediate times such as $t = \frac{1}{3}$, entries $W_t(i, j, k)$ are generally fractions rather than integers. This suggests the following construction (Figure~\ref{fig:blueprint}):
 
-\begin{ideabox}{Top-Down Blueprint}
+\begin{ideabox}{Integer Waypoints and Basic Moves}
 Use the nonnegative fractional path $W_t$ ($0 \le t \le 1$) as a continuous guide:
 \begin{enumerate}[label=\textbf{Stage~\arabic*:},leftmargin=*,nosep]
   \item Choose finitely many times $0 = t_0 < t_1 < \dots < t_M = 1$ and construct near each $W_{t_s}$ an \textbf{integer waypoint table} sharing the two-way sums of $X$. Since $W_{t_s}(i, j, k) \ge 0$, keeping the rounding error small keeps every cell of the waypoint at least $-1$.
@@ -413,11 +371,11 @@ Use the nonnegative fractional path $W_t$ ($0 \le t \le 1$) as a continuous guid
   \node[above,font=\footnotesize,blue!70!black] at (p1) {Integer waypoint};
   \node[right,font=\footnotesize,orange!80!black,align=left] at (9.55,1.55) {Step-by-step path of\\$2\times 2\times 2$ basic moves};
 \end{tikzpicture}
-\caption{Geometric picture of the top-down blueprint. Integer waypoints (blue dots) track the nonnegative fractional segment $W_t$ (dotted line) and are linked by individual basic moves (orange polyline) without ever leaving the $\ge -1$ region.}
+\caption{Integer waypoints (blue dots) track the nonnegative fractional segment $W_t$ (dotted line) and are linked by individual basic moves (orange polyline) without ever leaving the $\ge -1$ region.}
 \label{fig:blueprint}
 \end{figure}
 
-Making this blueprint work requires overcoming \textbf{three obstacles}, addressed by \textbf{Ideas~1, 2, and~3} below.
+The construction must overcome \textbf{three obstacles}, addressed by \textbf{Ideas~1, 2, and~3} below.
 
 \subsection{Idea 1: Round Cumulative Layer Differences Rather Than Individual Cells}
 
@@ -651,10 +609,10 @@ If $A(i_*, j_*) = -1$ \emph{and} $B(i_*, j_*) = -1$ simultaneously, both orders 
 Repeating this detour-splitting step reduces any cycle of any length to single $2 \times 2 \times 2$ basic moves without ever creating an entry below $-1$. That completes the entire design of the proof.
 
 % =============================================================================
-\section{Top-Down Assembly Proof of the Main Theorem}\label{sec:assembly}
+\section{Proof of the Main Theorem}\label{sec:assembly}
 % =============================================================================
 
-We now turn the top-down blueprint of Section~\ref{sec:ideas} into a complete rigorous proof of Theorem~\ref{thm:main}. First we state the two purely two-dimensional grid theorems (proved independently in Sections~\ref{sec:planar1} and~\ref{sec:planar2}), and then we deduce Theorem~\ref{thm:main}, Corollary~\ref{cor:conjecture14}, and an explicit polynomial bound on the number of basic moves.
+First we state the two purely two-dimensional grid theorems (proved independently in Sections~\ref{sec:planar1} and~\ref{sec:planar2}), and then we deduce Theorem~\ref{thm:main}, Corollary~\ref{cor:conjecture14}, and an explicit polynomial bound on the number of basic moves.
 
 \subsection{The Two Two-Dimensional Building Blocks}
 
@@ -890,15 +848,12 @@ basic moves.
 For $K = 1$ the path uses $0$ moves. For $K \ge 2$ and $1 \le \ell \le K - 1$, $|P_\ell(i, j)| \le \min(\ell, K - \ell)\,\|Y - X\|_\infty \le (K - 1)\,\|Y - X\|_\infty$, and each nonzero entry $P_\ell(i, j)$ contributes at most $|P_\ell(i, j)| - 1$ interior fractions $a / |P_\ell(i, j)| \in (0, 1)$ to Definition~\ref{def:thresholds}. Hence the number of time intervals satisfies $M \le 1 + \sum_{\ell=1}^{K-1} \sum_{i=1}^{I} \sum_{j=1}^{J} \max(|P_\ell(i, j)| - 1, 0) \le 1 + I J (K - 1)^2 \|Y - X\|_\infty$. Each of the $M(K - 1)$ single-cut updates uses at most $\frac{1}{2} I J$ basic moves by Theorem~\ref{thm:planar2}.
 \end{proof}
 
-All that remains is to prove Planar Grid Theorems~I and~II. We do so in the next two self-contained sections.
+All that remains is to prove Planar Grid Theorems~I and~II.
 
 % =============================================================================
-\section{[Standalone Module I] Zero-Line-Sum Matrix Rounding}\label{sec:planar1}
+\section{Zero-Line-Sum Matrix Rounding}\label{sec:planar1}
 % =============================================================================
 
-\begin{standalonebox}{How to Read This Section Independently}
-This section can be read from start to finish \textbf{without reading Sections~\ref{sec:intro}--\ref{sec:assembly}}. No three-way tables appear here: we work solely on a single $I \times J$ two-dimensional grid and prove Theorem~\ref{thm:planar1}.
-\end{standalonebox}
 
 \subsection{Definitions and Statement of the Goal}
 
@@ -1019,12 +974,9 @@ are strictly positive rationals, so $\varepsilon := \min\{\alpha_1, \dots, \alph
 \end{proof}
 
 % =============================================================================
-\section{[Standalone Module II] Safe Two-Layer Transfer}\label{sec:planar2}
+\section{Safe Two-Layer Transfer}\label{sec:planar2}
 % =============================================================================
 
-\begin{standalonebox}{How to Read This Section Independently}
-Like Section~\ref{sec:planar1}, this section is \textbf{completely self-contained} and can be read without reading Sections~\ref{sec:intro}--\ref{sec:planar1}. It deals solely with two $I \times J$ integer grids $A$ and $B$ and proves Theorem~\ref{thm:planar2}.
-\end{standalonebox}
 
 \subsection{Definitions and Statement of the Goal}
 
@@ -1331,11 +1283,11 @@ In Lemma~\ref{lem:single-cycle-split}, the off-cycle detour position $(r_1, c_2)
 \section{Formal Verification in Lean 4}\label{sec:lean}
 % =============================================================================
 
-To eliminate any possibility of subtle indexing, sign, or boundary-case errors, we formalized the entire proof of Theorem~\ref{thm:main}, Corollary~\ref{cor:conjecture14}, and an executable path generator in the \textbf{Lean~4} theorem prover (version \texttt{4.19.0}), using only Lean's standard library (\texttt{Std}) with zero external dependencies.
+The Lean~4 formalization of Theorem~\ref{thm:main} and Corollary~\ref{cor:conjecture14} includes an executable path generator.
 
-\subsection{Specification Layer}
+\subsection{Tables, Moves, and Paths}
 
-In \texttt{lean/MinusOne.lean} and \texttt{lean/PrefixModel.lean} (fewer than $40$ lines of definitions in total), a three-way table is represented as \texttt{Table I J K := Fin I -> Fin J -> Fin K -> Int} over exact unbounded integers $\Z$. An ordered pair of distinct indices on an axis of length $n$ is \texttt{Pair n} (\texttt{pos neg : Fin n} with \texttt{distinct : pos != neg}), and \texttt{Move I J K} bundles three pairs (\texttt{row}, \texttt{col}, \texttt{layer}) whose action \texttt{Move.apply} matches Definition~\ref{def:basic-move}. Path validity is specified independently of the generator by an executable replay function:
+A three-way table is represented as \texttt{Table I J K := Fin I -> Fin J -> Fin K -> Int} over exact unbounded integers $\Z$. An ordered pair of distinct indices on an axis of length $n$ is \texttt{Pair n} (\texttt{pos neg : Fin n} with \texttt{distinct : pos != neg}), and \texttt{Move I J K} bundles three pairs (\texttt{row}, \texttt{col}, \texttt{layer}) whose action \texttt{Move.apply} matches Definition~\ref{def:basic-move}. Path validity is specified independently of the generator by an executable replay function:
 \begin{verbatim}
 def Safe (x : Table I J K) := forall i j k, -1 <= x i j k
 
@@ -1354,24 +1306,13 @@ theorem conjecture14 (_hi : 3 < I) (_hj : 3 < J) (_hk : 3 < K)
     (hm : SameMargins x y) : Exists fun ms => replay x ms = some y
 \end{verbatim}
 
-\subsection{Exact Integer Time Grid and Module Architecture}
+\subsection{Integer Representation of Threshold Times}
 
 To avoid rational-number types entirely inside Lean's core proof, \texttt{TimeGrid.lean} represents threshold times $t = s / d$ ($0 \le s \le d$) over a single common denominator
 \[
   d \;:=\; \lcm\bigl(\{|P_\ell(i, j)| : P_\ell(i, j) \neq 0\} \cup \{1\}\bigr) \;\ge\; 1,
 \]
 expressing unit-rounding at $t = s / d$ via the pure integer inequality $-d < d\,q - s\,p < d$ (which forces $q = (s/d)p$ when $(s/d)p \in \Z$ and $q \in \{\floor{(s/d)p}, \ceil{(s/d)p}\}$ otherwise). Because $m := |p|$ divides both $d$ and $p$ whenever $p \neq 0$, $-d < d\,q - s\,p < d$ strengthens by divisibility to $-d + m \le d\,q - s\,p \le d - m$, which immediately implies $-2d < 2d\,q - (2s + 1)p < 2d$ (midpoint inclusion at $\frac{2s+1}{2d}$).
-
-The $11$ Lean modules ($\approx 2{,}850$ lines in total) mirror our top-down proof directly:
-\begin{itemize}[nosep]
-  \item \texttt{MinusOne.lean} and \texttt{PrefixModel.lean}: core definitions (\texttt{Table}, \texttt{Move}, \texttt{Safe}, \texttt{replay}, margin equality \texttt{SameMargins}, cumulative differences, and table restoration).
-  \item \texttt{MatrixRounding.lean}: constructive zero-line-sum rounding (Theorem~\ref{thm:planar1}).
-  \item \texttt{PrefixSafety.lean}, \texttt{TimeGrid.lean}, and \texttt{GridStates.lean}: telescoping interval safety (Lemma~\ref{lem:waypoint-props}(3)), midpoint inclusion (Lemma~\ref{lem:midpoint-common}), and endpoint recovery.
-  \item \texttt{SignedCycles.lean}, \texttt{Hexagon.lean}, and \texttt{Cycle.lean}: alternating cycle extraction and recursive detour splitting (Theorem~\ref{thm:planar2}).
-  \item \texttt{BoundaryPath.lean} and \texttt{Connectivity.lean}: single-cut hybrid transitions (Lemma~\ref{lem:hybrid}), \texttt{Vector} grid caching, and the main theorems \texttt{generate\_replay} and \texttt{conjecture14}.
-\end{itemize}
-
-Checking \texttt{\#print axioms} on \texttt{generate\_replay} and \texttt{conjecture14} in a clean build from source confirms that both rely solely on Lean's three foundational axioms (\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}), with zero uses of \texttt{sorryAx}, \texttt{native\_decide}, or user-declared axioms. Executing \texttt{Connectivity.generate} inside Lean on the $5 \times 5 \times 5$ benchmark of Proposition~\ref{prop:no-midpoint} and passing the resulting $30$-move sequence to an independent Python checker confirms every step cell-by-cell.
 
 \bibliographystyle{plain}
 \bibliography{references}

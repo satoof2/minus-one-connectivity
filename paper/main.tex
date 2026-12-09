@@ -1,0 +1,464 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\Fbar}{\bar{\mathcal{F}}}
+\newcommand{\B}{\mathcal{B}}
+\newcommand{\1}{\mathbf{1}}
+\DeclareMathOperator{\lcm}{lcm}
+
+\title{Connecting Three-Way Contingency Tables via Basic Moves\\with $-1$ Cell Relaxation}
+% Replace \author{} with author name(s) and affiliation(s) before submission.
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Under the no-three-way interaction log-linear model, the fiber of a three-way $I \times J \times K$ contingency table consists of all nonnegative integer tables sharing its three two-way margins. Whereas connecting every fiber through nonnegative intermediate tables requires Markov bases of arbitrarily high degree as $I, J, K$ grow, it has been conjectured by Yoshida and Barnhill (2024) that allowing intermediate cell counts to drop to $-1$ makes the set of $2 \times 2 \times 2$ basic moves sufficient to connect every fiber for all $I, J, K > 3$. We prove this conjecture in full generality: for arbitrary $I, J, K \in \N$, any two nonnegative integer tables of size $I \times J \times K$ with identical two-way margins are connected by a finite sequence of $2 \times 2 \times 2$ basic moves along which every intermediate cell remains at least $-1$. Our proof is constructive and does not rely on Markov basis enumeration. It combines zero-sum rounding of cumulative layer differences---whose telescoping errors simultaneously keep every single layer and every adjacent pair of layers above $-1$---with midpoint transitions across rational threshold times and a chord-splitting induction for long alternating cycles. We also show that the lower bound $-1$ is sharp, construct a $5 \times 5 \times 5$ fiber proving that no single signed intermediate table need lie within unit layer-transfer distance of both endpoints, and describe a complete, axiom-clean formalization of the main theorem and path generator in Lean~4.
+\end{abstract}
+
+\noindent\textbf{Keywords:} three-way contingency table, no-three-way interaction model, Markov basis, basic move, negative cell count relaxation, matrix rounding, formal verification.
+
+\smallskip
+\noindent\textbf{MSC 2020:} 62H17, 13P25, 60J22, 05C40, 68V20.
+
+\section{Introduction}\label{sec:intro}
+
+Exact conditional inference for discrete log-linear models relies on exploring the \emph{fiber} $\F_{A,b} = \{u \in \Z_{\ge 0}^d : Au = b\}$ of nonnegative integer contingency tables sharing the sufficient statistics $b = Au$ of an observed table. In their foundational work, Diaconis and Sturmfels~\cite{DS1998} showed that a finite set of integer moves $\mathcal{M} \subset \ker_{\Z}(A)$ renders the resulting fiber graph connected for every right-hand side $b$ if and only if the corresponding binomials generate the toric ideal $I_A$; such a set $\mathcal{M}$ is called a \emph{Markov basis}.
+
+For three-way $I \times J \times K$ contingency tables under the \emph{no-three-way interaction model}---where the sufficient statistics are all three two-way margins (line sums along each coordinate axis)---computing or even storing a Markov basis rapidly becomes intractable. Indeed, De Loera and Onn~\cite{DeLoeraOnn2006} proved that Markov bases of three-way tables are arbitrarily complicated: both the degree and the number of indispensable moves grow without bound with the table dimensions. The simplest margin-preserving moves, by contrast, are the \emph{basic moves} (or $2 \times 2 \times 2$ minors), each modifying the eight cells of a $2 \times 2 \times 2$ subtable by $\pm 1$ with alternating signs. Basic moves generate the integer kernel $\ker_{\Z}(A)$, yet fail to connect nonnegative fibers even for $3 \times 3 \times 3$ tables.
+
+To avoid computing full Markov bases while preserving irreducibility of Markov chain Monte Carlo (MCMC) samplers, Bunea and Besag~\cite{BuneaBesag2000} and Chen, Dinwoodie, Dobra, and Huber~\cite{ChenDinwoodieDobraHuber2005} proposed expanding the state space during transitions by permitting cell entries to take the value $-1$ (recording samples only when the chain visits nonnegative tables; see also~\cite{ChenDinwoodieYoshida2009} and the recent survey~\cite[Section~4]{AlmendraDeLoeraPetrovic2024}). Under this $-1$ relaxation, connectivity of $\F_{A,b}$ using \emph{only $2 \times 2 \times 2$ basic moves} was established for several low-dimensional families:
+\begin{itemize}[nosep]
+  \item $2 \times J \times K$ tables~\cite{BuneaBesag2000,RapalloYoshida2010} (see also~\cite[Theorem~13]{YoshidaBarnhill2024});
+  \item $3 \times 3 \times K$ tables~\cite{Lee2018}, building on the minimal Markov basis of Aoki and Takemura~\cite{AokiTakemura2003a};
+  \item $3 \times 4 \times K$ tables~\cite[Proposition~11]{YoshidaBarnhill2024}, by decomposing the indispensable moves classified by Aoki and Takemura~\cite{AokiTakemura2003b}.
+\end{itemize}
+Whether basic moves connect every three-way fiber under $-1$ relaxation when all three dimensions are at least $4$ remained open and was posed as Conjecture~14 by Yoshida and Barnhill~\cite{YoshidaBarnhill2024}.
+
+In this paper, we resolve this question affirmatively for all finite dimensions $I, J, K$.
+
+\begin{theorem}[General $-1$ relaxation connectivity]\label{thm:main}
+Let $I, J, K \in \N$, and let $X, Y \in \Z_{\ge 0}^{I \times J \times K}$ be two nonnegative integer tables having identical two-way margins along all three coordinate axes:
+\begin{equation}\label{eq:margins}
+  \sum_{i=1}^I X_{ijk} = \sum_{i=1}^I Y_{ijk}, \qquad
+  \sum_{j=1}^J X_{ijk} = \sum_{j=1}^J Y_{ijk}, \qquad
+  \sum_{k=1}^K X_{ijk} = \sum_{k=1}^K Y_{ijk}
+\end{equation}
+for all $i \in \{1,\dots,I\}$, $j \in \{1,\dots,J\}$, and $k \in \{1,\dots,K\}$. Then there exists a finite sequence of tables $X = Z^{(0)}, Z^{(1)}, \dots, Z^{(L)} = Y$ in $\Z^{I \times J \times K}$ such that:
+\begin{enumerate}[label=(\roman*),nosep]
+  \item for each $t \in \{0, \dots, L-1\}$, the difference $Z^{(t+1)} - Z^{(t)}$ is a $2 \times 2 \times 2$ basic move; and
+  \item for each $t \in \{0, \dots, L\}$ and every cell $(i, j, k)$, one has $Z^{(t)}_{ijk} \ge -1$.
+\end{enumerate}
+\end{theorem}
+
+Restricting Theorem~\ref{thm:main} to $I, J, K > 3$ directly settles Conjecture~14 of Yoshida and Barnhill~\cite{YoshidaBarnhill2024}.
+
+\begin{corollary}[Resolution of Yoshida--Barnhill Conjecture~14]\label{cor:conjecture14}
+For all integers $I > 3$, $J > 3$, and $K > 3$, the set of $2 \times 2 \times 2$ basic moves connects all tables in every fiber $\F_{A,b}$ of the no-three-way interaction model within the $-1$-relaxed fiber $\Fbar_{A,b} = \{Z \in \Z^{I \times J \times K} : AZ = b,\ Z \ge -\1\}$.
+\end{corollary}
+
+\paragraph{Proof strategy and contributions.}
+Prior proofs for $3 \times 3 \times K$ and $3 \times 4 \times K$ inspected an explicit finite list of indispensable Markov basis elements and connected the positive and negative parts of each element by hand. Because no finite universal template of Markov basis elements exists as $\min(I, J, K) \to \infty$~\cite{DeLoeraOnn2006}, a dimension-independent argument must bypass Markov bases altogether. Our construction proceeds in three stages:
+\begin{enumerate}[nosep]
+  \item \emph{Zero-sum rounding of cumulative layer differences (Section~\ref{sec:rounding}).} Writing $D_k = Y_k - X_k$ for the $k$-th horizontal slice, we form the prefix sums $P_\ell = \sum_{k=1}^\ell D_k$ ($0 \le \ell \le K$). At any interpolation time $t \in [0, 1]$, each $t P_\ell$ has zero row and column sums and can be rounded to a zero-line-sum integer matrix $Q_\ell$ within strict $L_\infty$ distance $1$. Reconstructing $Z_k = X_k + Q_k - Q_{k-1}$ causes interior rounding errors to telescope across any contiguous block of layers $[a, b]$, leaving only two boundary errors of magnitude strictly less than $1$ added to a nonnegative convex combination of $X$ and $Y$. Every contiguous layer sum therefore exceeds $-2$, hence is at least $-1$. In particular, \emph{both} every single layer $Z_k \ge -1$ \emph{and} every adjacent pair sum $Z_k + Z_{k+1} \ge -1$ hold simultaneously.
+  \item \emph{Midpoint transitions across threshold times (Section~\ref{sec:path}).} Discretizing $t \in [0, 1]$ so that no entry of $t P_\ell$ crosses an integer inside an open grid interval ensures that consecutive rounded states $Q^{(s)}$ and $Q^{(s+1)}$ are both valid roundings at the common interval midpoint $t^*$. Updating one internal boundary $Q_\ell$ at a time along sign-consistent simple alternating cycles preserves the midpoint rounding box after every cycle.
+  \item \emph{Safe chord splitting of long cycles (Section~\ref{sec:path}).} An alternating simple cycle of length $2m \ge 6$ between two adjacent layers $(A, B)$ cannot be executed in a single basic move, and splitting it across a chord $e$ temporarily modifies $(A_e, B_e)$ by $\mp 1$. Crucially, because $A_e + B_e \ge -1$, at least one of the two integers $A_e, B_e$ is $\ge 0$. Executing first whichever shorter cycle decrements a nonnegative chord cell keeps all intermediate cells $\ge -1$ at every individual basic move.
+\end{enumerate}
+
+In Section~\ref{sec:obstructions} we complement Theorem~\ref{thm:main} with two structural results: sharpness of the $-1$ threshold already for $2 \times 3 \times 3$ tables (Proposition~\ref{prop:sharp}), and an explicit $5 \times 5 \times 5$ fiber demonstrating via an odd $9$-cycle parity obstruction that no single signed midpoint table $Z \ge -1$ need lie within unit cellwise layer-transfer distance of both endpoints (Proposition~\ref{prop:no-midpoint}). Finally, Section~\ref{sec:lean} describes our complete machine-checked formalization of Theorem~\ref{thm:main}, Corollary~\ref{cor:conjecture14}, and the executable path generator in Lean~4.
+
+\section{Preliminaries and Basic Moves}\label{sec:prelim}
+
+For $n \in \N = \{0, 1, 2, \dots\}$, write $[n] := \{1, \dots, n\}$ (with $[0] = \emptyset$). A three-way integer table of size $I \times J \times K$ is an array $Z = (Z_{ijk})_{(i,j,k) \in [I] \times [J] \times [K]} \in \Z^{I \times J \times K}$. We assume throughout that no structural zeros are imposed: every cell $(i, j, k)$ is permitted to vary over integers subject to the margin and lower-bound constraints below.
+
+Let $A$ denote the design matrix of the no-three-way interaction model on $[I] \times [J] \times [K]$, mapping a table $Z$ to its three families of two-way margins:
+\[
+  Z_{+jk} := \sum_{i=1}^I Z_{ijk} \quad (j \in [J],\, k \in [K]), \qquad
+  Z_{i+k} := \sum_{j=1}^J Z_{ijk} \quad (i \in [I],\, k \in [K]),
+\]
+and
+\[
+  Z_{ij+} := \sum_{k=1}^K Z_{ijk} \quad (i \in [I],\, j \in [J]).
+\]
+(One-way margins and the grand total are linear combinations of two-way margins, so adjoining them to $A$ does not alter the kernel or fibers.) Given an observed nonnegative table $X \in \Z_{\ge 0}^{I \times J \times K}$ with margin vector $b = AX$, the nonnegative fiber and the $-1$-relaxed fiber are respectively
+\[
+  \F_{A,b} := \{Z \in \Z_{\ge 0}^{I \times J \times K} : AZ = b\}, \qquad
+  \Fbar_{A,b} := \{Z \in \Z^{I \times J \times K} : AZ = b \text{ and } Z_{ijk} \ge -1 \;\forall (i,j,k)\}.
+\]
+Notice that $\F_{A,b} \subseteq \Fbar_{A,b}$, and two tables $X, Y \in \Z_{\ge 0}^{I \times J \times K}$ belong to a common fiber $\F_{A,b}$ if and only if they satisfy~\eqref{eq:margins}.
+
+\begin{definition}[Basic move]\label{def:basic-move}
+For $n \in \N$ and distinct indices $u, v \in [n]$ ($u \neq v$), define the \emph{pulse vector} $\delta_{u,v} \in \{-1, 0, +1\}^n$ by
+\[
+  \delta_{u,v}(r) := \1_{r = u} - \1_{r = v} =
+  \begin{cases}
+    +1 & \text{if } r = u,\\
+    -1 & \text{if } r = v,\\
+    0  & \text{otherwise.}
+  \end{cases}
+\]
+Given distinct pairs $i \neq i'$ in $[I]$, $j \neq j'$ in $[J]$, and $k \neq k'$ in $[K]$, the \emph{$2 \times 2 \times 2$ basic move} $M(i, i'; j, j'; k, k') \in \{-1, 0, +1\}^{I \times J \times K}$ is the outer product
+\[
+  M(i, i'; j, j'; k, k')_{rcl} := \delta_{i,i'}(r)\,\delta_{j,j'}(c)\,\delta_{k,k'}(l).
+\]
+We denote by $\B_{I,J,K}$ the set of all basic moves of size $I \times J \times K$.
+\end{definition}
+
+Explicitly, $M(i, i'; j, j'; k, k')$ equals $+1$ at $(i,j,k), (i,j',k'), (i',j',k), (i',j,k')$, equals $-1$ at $(i,j',k), (i,j,k'), (i',j,k), (i',j',k')$, and vanishes on all remaining $IJK - 8$ cells, agreeing verbatim with~\cite[Definition~4]{YoshidaBarnhill2024}. Since $\delta_{i',i} = -\delta_{i,i'}$, we have $-M(i, i'; j, j'; k, k') = M(i', i; j, j'; k, k')$, so $\B_{I,J,K} = -\B_{I,J,K}$ is closed under negation.
+
+\begin{lemma}[Margin conservation]\label{lem:margins}
+Every basic move $M \in \B_{I,J,K}$ satisfies $AM = 0$; that is, $M_{+cl} = 0$, $M_{r+l} = 0$, and $M_{rc+} = 0$ for all $r, c, l$.
+\end{lemma}
+\begin{proof}
+For any distinct $u \neq v$ in $[n]$, $\sum_{r=1}^n \delta_{u,v}(r) = 1 - 1 = 0$. Factoring out the remaining two pulse factors along each axis immediately gives all three identities.
+\end{proof}
+
+\begin{definition}[$-1$-safe path]\label{def:safe-path}
+A table $Z \in \Z^{I \times J \times K}$ is \emph{$-1$-safe} if $Z_{ijk} \ge -1$ for all $(i, j, k) \in [I] \times [J] \times [K]$. A \emph{$-1$-safe basic-move path} from $X$ to $Y$ is a sequence of moves $M^{(1)}, \dots, M^{(L)} \in \B_{I,J,K}$ ($L \ge 0$) such that the trajectory $Z^{(0)} := X$, $Z^{(t)} := Z^{(t-1)} + M^{(t)}$ ($1 \le t \le L$) satisfies $Z^{(L)} = Y$ and $Z^{(t)}$ is $-1$-safe for every $t \in \{0, 1, \dots, L\}$.
+\end{definition}
+
+By Lemma~\ref{lem:margins}, if $X \in \F_{A,b}$ and $Z^{(0)}, \dots, Z^{(L)}$ is a $-1$-safe basic-move path, then $Z^{(t)} \in \Fbar_{A,b}$ for every $0 \le t \le L$. Note also the degenerate dimensions: if $\min(I, J, K) \le 1$, say $I \le 1$, then equality of the $JK$-margins forces $X_{1jk} = X_{+jk} = Y_{+jk} = Y_{1jk}$ (or vacuous equality when an axis has length $0$), so $X = Y$ and the empty path ($L = 0$) is a valid $-1$-safe path.
+
+\section{Zero-Sum Rounding of Cumulative Layer Differences}\label{sec:rounding}
+
+Fix $X, Y \in \Z_{\ge 0}^{I \times J \times K}$ satisfying~\eqref{eq:margins}. Write $X_k, Y_k \in \Z_{\ge 0}^{I \times J}$ for the $k$-th layer ($k \in [K]$), and call a matrix $M \in \R^{I \times J}$ \emph{balanced} if all of its row sums and column sums vanish:
+\[
+  \sum_{j=1}^J M_{ij} = 0 \quad (\forall i \in [I]) \qquad \text{and} \qquad
+  \sum_{i=1}^I M_{ij} = 0 \quad (\forall j \in [J]).
+\]
+Set $D_k := Y_k - X_k \in \Z^{I \times J}$ for $k \in [K]$, and define the $K + 1$ cumulative layer-difference matrices $P_0, P_1, \dots, P_K \in \Z^{I \times J}$ at the layer boundaries by
+\begin{equation}\label{eq:cumulative}
+  P_0 := 0, \qquad P_\ell := \sum_{k=1}^\ell D_k \quad (\ell = 1, \dots, K).
+\end{equation}
+
+\begin{lemma}\label{lem:cumulative-balanced}
+For every $\ell \in \{0, 1, \dots, K\}$, the matrix $P_\ell$ is balanced, and $P_0 = P_K = 0$.
+\end{lemma}
+\begin{proof}
+By~\eqref{eq:margins}, each $D_k = Y_k - X_k$ has row sums $Y_{i+k} - X_{i+k} = 0$ and column sums $Y_{+jk} - X_{+jk} = 0$, so every prefix sum $P_\ell$ is balanced. At $\ell = K$, $(P_K)_{ij} = \sum_{k=1}^K (Y_{ijk} - X_{ijk}) = Y_{ij+} - X_{ij+} = 0$.
+\end{proof}
+
+To keep all arithmetic exact over $\Z$ (anticipating both our algorithm and our Lean formalization), we express rational interpolation times $t = n / d$ via integers $0 \le n \le d$ with $d > 0$. An integer $q \in \Z$ is a \emph{strict unit rounding} of $\frac{n}{d} p$ ($p \in \Z$) if
+\begin{equation}\label{eq:rounded}
+  \Bigl|q - \frac{n}{d} p\Bigr| < 1 \qquad \Longleftrightarrow \qquad -d < d q - n p < d.
+\end{equation}
+Notice that when $\frac{n}{d} p \in \Z$, the strict inequality~\eqref{eq:rounded} uniquely forces $q = \frac{n}{d} p$; when $\frac{n}{d} p \notin \Z$, it permits precisely $q \in \{\lfloor \frac{n}{d} p \rfloor, \lceil \frac{n}{d} p \rceil\}$.
+
+\begin{proposition}[Balanced matrix rounding]\label{prop:matrix-rounding}
+Let $P \in \Z^{I \times J}$ be balanced, and let $n, d \in \Z$ with $d > 0$. There exists a balanced integer matrix $Q \in \Z^{I \times J}$ such that $-d < d Q_{ij} - n P_{ij} < d$ for all $(i, j) \in [I] \times [J]$. Moreover:
+\begin{enumerate}[label=(\alph*),nosep]
+  \item if $P = 0$ or $n = 0$, one may take $Q = 0$ (and in fact~\eqref{eq:rounded} uniquely forces $Q = 0$);
+  \item if $n = d$,~\eqref{eq:rounded} uniquely forces $Q = P$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Initialize the scaled matrix $W^{(0)} := n P \in \Z^{I \times J}$, whose row and column sums are all $0$. An entry $W_{ij}$ is a multiple of $d$ if and only if $W_{ij} / d \in \Z$. At step $r \ge 0$, suppose $W^{(r)} \in \Z^{I \times J}$ is balanced and satisfies
+\begin{equation}\label{eq:box-inv}
+  d \Bigl\lfloor \frac{n P_{ij}}{d} \Bigr\rfloor \le W^{(r)}_{ij} \le d \Bigl\lceil \frac{n P_{ij}}{d} \Bigr\rceil \qquad (\forall (i,j) \in [I] \times [J]).
+\end{equation}
+Consider the bipartite graph $G_r$ with vertex bipartition $[I] \sqcup [J]$ whose edges are all pairs $(i, j)$ such that $d \nmid W^{(r)}_{ij}$. For any row $i$, $\sum_{j=1}^J W^{(r)}_{ij} = 0 \equiv 0 \pmod{d}$; hence row $i$ cannot be incident to a single edge of $G_r$, as the sum of multiples of $d$ plus one non-multiple of $d$ is not divisible by $d$. The same holds for every column $j$. Thus every vertex in $G_r$ has degree $0$ or at least $2$.
+
+If $G_r$ has no edges, then $d \mid W^{(r)}_{ij}$ for all $(i, j)$, and setting $Q_{ij} := W^{(r)}_{ij} / d \in \Z$ produces a balanced integer matrix satisfying $\lfloor n P_{ij} / d \rfloor \le Q_{ij} \le \lceil n P_{ij} / d \rceil$, which implies $-d < d Q_{ij} - n P_{ij} < d$.
+
+Otherwise $G_r$ is nonempty with minimum non-isolated degree $\ge 2$, so $G_r$ contains an even simple cycle $(i_1, j_1, i_2, j_2, \dots, i_m, j_m)$ ($m \ge 2$). For each edge $e$ on this cycle, write $W^{(r)}_e = d \lfloor W^{(r)}_e / d \rfloor + \rho_e$ with remainder $0 < \rho_e < d$. Adding $+\Delta$ to the edges $(i_s, j_s)$ and $-\Delta$ to the edges $(i_{s+1}, j_s)$ ($i_{m+1} := i_1$), where
+\[
+  \Delta := \min\bigl(\{\, d - \rho_{i_s, j_s} : 1 \le s \le m \,\} \cup \{\, \rho_{i_{s+1}, j_s} : 1 \le s \le m \,\}\bigr) \in \{1, \dots, d-1\},
+\]
+yields a balanced integer matrix $W^{(r+1)}$ still obeying~\eqref{eq:box-inv} (since each modified entry had $d \nmid W^{(r)}_e$, so $\lfloor W^{(r)}_e / d \rfloor = \lfloor n P_e / d \rfloor$ and $\lceil W^{(r)}_e / d \rceil = \lceil n P_e / d \rceil$) while zeroing at least one remainder modulo $d$ without making any divisible entry non-divisible. Hence $|E(G_{r+1})| \le |E(G_r)| - 1$, terminating in at most $IJ$ augmentations. Claims (a) and (b) follow immediately because $d \mid n P_{ij}$ for all $(i,j)$ in those cases, so $G_0$ already has no edges.
+\end{proof}
+
+Given a tuple of boundary matrices $Q = (Q_0, Q_1, \dots, Q_K) \in (\Z^{I \times J})^{K+1}$, we reconstruct a three-way integer table $\operatorname{Restore}(X, Q) \in \Z^{I \times J \times K}$ layer-by-layer via
+\begin{equation}\label{eq:restore}
+  \operatorname{Restore}(X, Q)_k := X_k + Q_k - Q_{k-1} \qquad (k = 1, \dots, K).
+\end{equation}
+
+\begin{lemma}\label{lem:restore-margins}
+If every $Q_\ell$ ($0 \le \ell \le K$) is balanced and $Q_0 = Q_K = 0$, then $\operatorname{Restore}(X, Q)$ has the same three two-way margins as $X$ (and $Y$).
+\end{lemma}
+\begin{proof}
+Since $Q_k$ and $Q_{k-1}$ have zero row and column sums, adding $Q_k - Q_{k-1}$ preserves all row sums and column sums within layer $k$. Summing~\eqref{eq:restore} over $k = 1, \dots, K$ telescopes to $\sum_{k=1}^K X_k + Q_K - Q_0 = \sum_{k=1}^K X_k$.
+\end{proof}
+
+The central inequality of our construction shows that entrywise rounding of the cumulative differences controls \emph{every} contiguous sum of layers at once.
+
+\begin{theorem}[Telescoping interval safety]\label{thm:interval-safe}
+Let $X, Y \in \Z_{\ge 0}^{I \times J \times K}$, let $0 \le n \le d$ be integers with $d > 0$, and let $Q = (Q_0, \dots, Q_K) \in (\Z^{I \times J})^{K+1}$ satisfy $-d < d (Q_\ell)_{ij} - n (P_\ell)_{ij} < d$ for all $\ell \in \{0, \dots, K\}$ and $(i, j) \in [I] \times [J]$, where $P_\ell$ is defined in~\eqref{eq:cumulative}. Put $Z := \operatorname{Restore}(X, Q)$. Then for every pair of boundaries $0 \le u \le v \le K$ and every $(i, j) \in [I] \times [J]$,
+\begin{equation}\label{eq:interval-bound}
+  \sum_{k=u+1}^v Z_{ijk} \;\ge\; -1.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Fix $0 \le u \le v \le K$ and $(i, j) \in [I] \times [J]$. Write $X_{(u,v]} := \sum_{k=u+1}^v X_{ijk} \ge 0$ and $Y_{(u,v]} := \sum_{k=u+1}^v Y_{ijk} \ge 0$. By~\eqref{eq:cumulative} and~\eqref{eq:restore}, both sums telescope:
+\[
+  (P_v)_{ij} - (P_u)_{ij} = Y_{(u,v]} - X_{(u,v]}, \qquad
+  S := \sum_{k=u+1}^v Z_{ijk} = X_{(u,v]} + (Q_v)_{ij} - (Q_u)_{ij}.
+\]
+Multiplying $S$ by $d > 0$ and substituting $n X_{(u,v]} = n Y_{(u,v]} - n\bigl((P_v)_{ij} - (P_u)_{ij}\bigr)$ yields
+\[
+  d S = (d - n) X_{(u,v]} + n Y_{(u,v]} + \bigl(d (Q_v)_{ij} - n (P_v)_{ij}\bigr) - \bigl(d (Q_u)_{ij} - n (P_u)_{ij}\bigr).
+\]
+Since $d - n \ge 0$, $n \ge 0$, and $X_{(u,v]}, Y_{(u,v]} \ge 0$, the first two terms are nonnegative. By the rounding bounds at $v$ and $u$, we have $d (Q_v)_{ij} - n (P_v)_{ij} > -d$ and $-\bigl(d (Q_u)_{ij} - n (P_u)_{ij}\bigr) > -d$. Consequently,
+\[
+  d S > 0 + 0 - d - d = -2d.
+\]
+Dividing by $d > 0$ gives $S > -2$; because $S \in \Z$, it follows that $S \ge -1$.
+\end{proof}
+
+\begin{corollary}[Single-layer and adjacent-pair safety]\label{cor:pair-safe}
+Under the hypotheses of Theorem~\ref{thm:interval-safe}, $Z = \operatorname{Restore}(X, Q)$ satisfies both
+\[
+  Z_{ijk} \ge -1 \quad (\forall k \in [K]) \qquad \text{and} \qquad
+  Z_{ijk} + Z_{ij,k+1} \ge -1 \quad (\forall k \in [K-1])
+\]
+for all $(i, j) \in [I] \times [J]$.
+\end{corollary}
+\begin{proof}
+Apply Theorem~\ref{thm:interval-safe} with $(u, v) = (k-1, k)$ and $(u, v) = (k-1, k+1)$, respectively.
+\end{proof}
+
+\section{Time Discretization, Cycle Decomposition, and Safe Chord Splitting}\label{sec:path}
+
+To pass from static rounded snapshots to a sequence of $2 \times 2 \times 2$ basic moves, we first construct a finite time grid whose consecutive rounded states share a common midpoint rounding box.
+
+\subsection{Common-Denominator Time Grid and Midpoint Inclusion}
+
+Let $\mathcal{E}(P) := \{(P_\ell)_{ij} : 0 \le \ell \le K,\ (i,j) \in [I] \times [J]\}$ be the multiset of all entries of $P$, and define the grid size
+\begin{equation}\label{eq:grid-size}
+  d := \lcm\bigl(\{|p| : p \in \mathcal{E}(P),\ p \neq 0\} \cup \{1\}\bigr) \;\ge\; 1.
+\end{equation}
+
+\begin{lemma}[Midpoint rounding inclusion]\label{lem:midpoint}
+Let $d \ge 1$ be defined by~\eqref{eq:grid-size}, let $p \in \mathcal{E}(P)$, and let $h \in \{0, 1, \dots, d-1\}$. If an integer $q \in \Z$ satisfies either $-d < d q - h p < d$ or $-d < d q - (h + 1) p < d$, then $q$ satisfies the midpoint rounding condition at $\frac{2h + 1}{2d}$:
+\[
+  -2d < 2d\, q - (2h + 1) p < 2d.
+\]
+\end{lemma}
+\begin{proof}
+If $p = 0$, both hypotheses reduce to $-d < d q < d$, forcing $q = 0$, for which $-2d < 0 < 2d$ is trivial. Suppose $p \neq 0$ and put $m := |p| \ge 1$. By~\eqref{eq:grid-size}, $m \mid d$, and clearly $m \mid p$.
+\begin{itemize}[nosep]
+  \item If $-d < d q - h p < d$, set $e := d q - h p$. Since $m \mid d$ and $m \mid p$, we have $m \mid (d + e)$ and $m \mid (d - e)$. Because $d + e > 0$ and $d - e > 0$, divisibility implies $d + e \ge m$ and $d - e \ge m$, i.e., $-d + m \le e \le d - m$. Then $2d\, q - (2h + 1) p = 2e - p$ satisfies
+  \[
+    2e - p \le 2(d - m) + m = 2d - m < 2d, \qquad
+    2e - p \ge -2(d - m) - m = -2d + m > -2d.
+  \]
+  \item If $-d < d q - (h + 1) p < d$, set $e' := d q - (h + 1) p$. The identical divisibility argument yields $-d + m \le e' \le d - m$, so $2d\, q - (2h + 1) p = 2e' + p \in [-2d + m, 2d - m] \subset (-2d, 2d)$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{remark}[Polynomial move-count bound via reduced threshold times]\label{rem:poly-grid}
+The LCM denominator~\eqref{eq:grid-size} yields a particularly concise arithmetic proof of Lemma~\ref{lem:midpoint} (and is the formulation we use in Lean~4). If instead one sorts only the distinct rational threshold times
+\[
+  \mathcal{T}(P) := \{0, 1\} \cup \Bigl\{\frac{a}{|p|} : p \in \mathcal{E}(P),\ p \neq 0,\ 1 \le a < |p|\Bigr\} = \{0 = t_0 < t_1 < \dots < t_M = 1\},
+\]
+then no entry of $t P$ crosses an integer on any open interval $(t_s, t_{s+1})$, so consecutive grid roundings again share the midpoint rounding box at $t^* = \frac{1}{2}(t_s + t_{s+1})$ (this is the grid used in our reference Python generator). Here the number of intervals satisfies $M \le 1 + \sum_{\ell=1}^{K-1} \sum_{i,j} \max(|(P_\ell)_{ij}| - 1, 0) = O(I J K^2 \|Y - X\|_\infty)$. Combined with at most $\frac{1}{2} IJ$ cycles of length at most $2 \min(I, J)$ per boundary transition, this produces a $-1$-safe path of length $O\bigl(I^2 J^2 K^3 \|Y - X\|_\infty\bigr)$---strictly polynomial in the dimensions and cell entries.
+\end{remark}
+
+\subsection{Sign-Consistent Cycle Decomposition at a Single Boundary}
+
+We say an integer $s$ lies \emph{between} $0$ and $\delta \in \Z$ if $0 \le s \le \delta$ (when $\delta \ge 0$) or $\delta \le s \le 0$ (when $\delta \le 0$). A \emph{simple alternating cycle} of half-length $m \ge 2$ in $\Z^{I \times J}$ is a matrix $C \in \{-1, 0, +1\}^{I \times J}$ obtained from $m$ distinct row indices $i_1, \dots, i_m \in [I]$ and $m$ distinct column indices $j_1, \dots, j_m \in [J]$ by setting
+\begin{equation}\label{eq:simple-cycle}
+  C_{i_r, j_r} = +1, \qquad C_{i_{r+1}, j_r} = -1 \qquad (r = 1, \dots, m,\ \text{with } i_{m+1} := i_1),
+\end{equation}
+and $C_{ij} = 0$ on all other entries. Every simple alternating cycle is balanced.
+
+\begin{lemma}[Sign-consistent cycle decomposition]\label{lem:cycle-decomp}
+Every balanced integer matrix $\Delta \in \Z^{I \times J}$ admits a decomposition $\Delta = \sum_{r=1}^R C^{(r)}$ ($R \ge 0$) into simple alternating cycles such that, for every prefix index $0 \le r \le R$ and every $(i, j) \in [I] \times [J]$, the partial sum $S^{(r)}_{ij} := \sum_{u=1}^r C^{(u)}_{ij}$ lies between $0$ and $\Delta_{ij}$.
+\end{lemma}
+\begin{proof}
+Proceed by strong induction on $\|\Delta\|_1 := \sum_{i,j} |\Delta_{ij}|$. If $\|\Delta\|_1 = 0$, take $R = 0$. Otherwise form the directed bipartite multigraph on $[I] \sqcup [J]$ having $\Delta_{ij}$ arcs $i \to j$ whenever $\Delta_{ij} > 0$ and $|\Delta_{ij}|$ arcs $j \to i$ whenever $\Delta_{ij} < 0$. Because $\Delta$ is balanced, every vertex has equal in-degree and out-degree. Since at least one arc exists, walking forward from a vertex of positive out-degree until a vertex repeats extracts a directed simple even cycle $(i_1 \to j_1 \to i_2 \to \dots \to j_m \to i_1)$ with $m \ge 2$. Its incidence matrix $C^{(1)}$ of the form~\eqref{eq:simple-cycle} has $C^{(1)}_{ij} = +1$ only where $\Delta_{ij} \ge 1$ and $C^{(1)}_{ij} = -1$ only where $\Delta_{ij} \le -1$. Hence $\Delta' := \Delta - C^{(1)}$ is balanced with $\|\Delta'\|_1 = \|\Delta\|_1 - 2m < \|\Delta\|_1$, and $\Delta'_{ij}$ has the same sign as $\Delta_{ij}$ (or vanishes) on every cell. Applying the induction hypothesis to $\Delta'$ yields cycles $C^{(2)}, \dots, C^{(R)}$ whose partial sums lie between $0$ and $\Delta'_{ij}$, so every full partial sum $S^{(r)}_{ij}$ lies between $0$ and $\Delta_{ij}$.
+\end{proof}
+
+\begin{lemma}[Interval convexity of strict rounding]\label{lem:between-rounded}
+Let $n, d, p, q_0, q_1, s \in \Z$ with $d > 0$. If $-d < d q_0 - n p < d$, $-d < d q_1 - n p < d$, and $s$ lies between $0$ and $q_1 - q_0$, then $-d < d(q_0 + s) - n p < d$.
+\end{lemma}
+\begin{proof}
+Because $s$ lies between $0$ and $q_1 - q_0$, the integer $q_0 + s$ lies in $[\min(q_0, q_1), \max(q_0, q_1)]$. Multiplying by $d > 0$ and subtracting $n p$ places $d(q_0 + s) - n p$ between $d q_0 - n p$ and $d q_1 - n p$, both of which lie in $(-d, d)$.
+\end{proof}
+
+\subsection{Safe Chord Splitting of Long Alternating Cycles}
+
+When an internal boundary $Q_\ell$ ($1 \le \ell \le K-1$) changes to $Q_\ell + C$ while all other boundaries remain fixed, the reconstructed table $Z = \operatorname{Restore}(X, Q)$ changes only on layers $\ell$ and $\ell + 1$:
+\[
+  (Z_\ell, Z_{\ell+1}) \;\longmapsto\; (Z_\ell + C,\; Z_{\ell+1} - C),
+\]
+because $Q_\ell$ enters $Z_\ell = X_\ell + Q_\ell - Q_{\ell-1}$ with sign $+1$ and $Z_{\ell+1} = X_{\ell+1} + Q_{\ell+1} - Q_\ell$ with sign $-1$.
+
+\begin{proposition}[Two-layer cycle splitting]\label{prop:chord-split}
+Let $A, B \in \Z^{I \times J}$ satisfy $A_{ij} \ge -1$, $B_{ij} \ge -1$, and $A_{ij} + B_{ij} \ge -1$ for all $(i, j) \in [I] \times [J]$. Let $C \in \{-1, 0, +1\}^{I \times J}$ be a simple alternating cycle~\eqref{eq:simple-cycle} of half-length $m \ge 2$ such that $A_{ij} + C_{ij} \ge -1$ and $B_{ij} - C_{ij} \ge -1$ for all $(i, j)$, and fix any two distinct layer indices $k_1 \neq k_2$ in $[K]$. Then there exists a sequence of $m - 1$ basic moves in $\B_{I,J,K}$, supported solely on layers $\{k_1, k_2\}$, that transforms $(A, B)$ on layers $(k_1, k_2)$ into $(A + C, B - C)$ while keeping both layers cellwise $\ge -1$ after every move.
+\end{proposition}
+\begin{proof}
+We induct on $m \ge 2$. Let $C$ have distinct rows $(i_1, \dots, i_m)$ and distinct columns $(j_1, \dots, j_m)$ as in~\eqref{eq:simple-cycle}.
+
+\medskip
+\noindent\emph{Base case ($m = 2$).} Here $C$ has $+1$ at $(i_1, j_1), (i_2, j_2)$ and $-1$ at $(i_2, j_1), (i_1, j_2)$, so $C_{ij} = \delta_{i_1, i_2}(i)\,\delta_{j_1, j_2}(j)$. Applying the single basic move $M(i_1, i_2; j_1, j_2; k_1, k_2)$ changes layer $k_1$ by $+C$ and layer $k_2$ by $-C$ in one step. Both the initial state $(A, B)$ and the final state $(A + C, B - C)$ are cellwise $\ge -1$ by hypothesis.
+
+\medskip
+\noindent\emph{Inductive step ($m \ge 3$).} Consider the chord cell $e := (i_3, j_1)$. Because $i_1, \dots, i_m$ are pairwise distinct with $m \ge 3$ and $j_1, \dots, j_m$ are pairwise distinct, the only nonzero entries of $C$ in column $j_1$ lie in rows $i_1$ and $i_2$; hence $C_{i_3, j_1} = 0$. Split $C = C^{(1)} + C^{(2)}$ into two simple alternating cycles sharing only the chord $e$:
+\begin{itemize}[nosep]
+  \item $C^{(1)}$ of half-length $2$ on rows $(i_2, i_3)$ and columns $(j_2, j_1)$, defined by $+1$ at $(i_2, j_2), (i_3, j_1)$ and $-1$ at $(i_3, j_2), (i_2, j_1)$;
+  \item $C^{(2)}$ of half-length $m - 1$ on rows $(i_1, i_3, i_4, \dots, i_m)$ and columns $(j_1, j_3, j_4, \dots, j_m)$, defined by $+1$ at $(i_1, j_1), (i_3, j_3), \dots, (i_m, j_m)$ and $-1$ at $(i_3, j_1), (i_4, j_3), \dots, (i_1, j_m)$.
+\end{itemize}
+Direct inspection shows that $C^{(1)} + C^{(2)} = C$: at the chord $e = (i_3, j_1)$, $C^{(1)}_e = +1$ and $C^{(2)}_e = -1$ cancel, while every other nonzero cell of $C^{(1)}$ or $C^{(2)}$ belongs exclusively to one of the two cycles and agrees with $C$.
+
+Examine the two integers $a := A_e \ge -1$ and $b := B_e \ge -1$ at the chord $e$. Since $a + b \ge -1$ and $a, b \in \Z$, we cannot have both $a \le -1$ and $b \le -1$; therefore \emph{either $b \ge 0$ or $a \ge 0$}:
+\begin{enumerate}[label=\textbf{Case~\arabic*:},leftmargin=*,nosep]
+  \item \emph{$b \ge 0$.} Execute $C^{(1)}$ \emph{first}, transitioning $(A, B) \to (A', B') := (A + C^{(1)}, B - C^{(1)})$, and then $C^{(2)}$, transitioning $(A', B') \to (A + C, B - C)$. At the chord $e$, $C^{(1)}_e = +1$ gives
+  \[
+    A'_e = a + 1 \ge 0 \ge -1, \qquad B'_e = b - 1 \ge -1.
+  \]
+  \item \emph{$b = -1$ (so $a \ge 0$).} Execute $C^{(2)}$ \emph{first}, transitioning $(A, B) \to (A'', B'') := (A + C^{(2)}, B - C^{(2)})$, and then $C^{(1)}$, transitioning $(A'', B'') \to (A + C, B - C)$. At the chord $e$, $C^{(2)}_e = -1$ gives
+  \[
+    A''_e = a - 1 \ge -1, \qquad B''_e = b + 1 = 0 \ge -1.
+  \]
+\end{enumerate}
+For every cell $(i, j) \neq e$, at least one of $C^{(1)}_{ij}$ or $C^{(2)}_{ij}$ is $0$, so the intermediate pair $(A', B')$ (or $(A'', B'')$) equals either $(A_{ij}, B_{ij})$ or $(A_{ij} + C_{ij}, B_{ij} - C_{ij})$, both of which are $\ge (-1, -1)$ by assumption. Moreover, the pointwise sum $A + B = A' + B' = A'' + B''$ is completely unchanged, so the cellwise sum bound $\ge -1$ continues to hold at the intermediate state. Applying the induction hypothesis to the two shorter cycles (of half-lengths $2$ and $m - 1$) yields $(2 - 1) + (m - 2) = m - 1$ basic moves keeping every intermediate state $\ge -1$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:main} and Corollary~\ref{cor:conjecture14}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $P = (P_0, \dots, P_K)$ be the cumulative layer differences~\eqref{eq:cumulative}, which are balanced with $P_0 = P_K = 0$ by Lemma~\ref{lem:cumulative-balanced}, and let $d \ge 1$ be the grid size~\eqref{eq:grid-size}. For each grid index $s \in \{0, 1, \dots, d\}$ and boundary $\ell \in \{0, \dots, K\}$, Proposition~\ref{prop:matrix-rounding} supplies a balanced integer matrix $Q^{(s)}_\ell$ satisfying $-d < d (Q^{(s)}_\ell)_{ij} - s (P_\ell)_{ij} < d$, with $Q^{(s)}_0 = Q^{(s)}_K = 0$ for all $s$, $Q^{(0)}_\ell = 0$ for all $\ell$, and $Q^{(d)}_\ell = P_\ell$ for all $\ell$. Set $Z^{[s]} := \operatorname{Restore}(X, Q^{(s)})$. Then
+\[
+  Z^{[0]}_k = X_k + 0 - 0 = X_k, \qquad
+  Z^{[d]}_k = X_k + P_k - P_{k-1} = X_k + D_k = Y_k,
+\]
+so $Z^{[0]} = X$ and $Z^{[d]} = Y$. It suffices to construct a $-1$-safe basic-move path from $Z^{[h]}$ to $Z^{[h+1]}$ for each $h \in \{0, \dots, d-1\}$.
+
+Fix $h \in \{0, \dots, d-1\}$. By Lemma~\ref{lem:midpoint}, both $Q^{(h)}$ and $Q^{(h+1)}$ satisfy the strict rounding inequalities at time $\frac{2h + 1}{2d}$ (with numerator $n^* := 2h + 1$ and denominator $d^* := 2d$, satisfying $0 \le n^* \le d^*$ and $d^* > 0$). For $\ell \in \{0, 1, \dots, K + 1\}$, define the hybrid state $H^{(\ell)}$ by
+\[
+  H^{(\ell)}_b :=
+  \begin{cases}
+    Q^{(h+1)}_b & \text{if } b < \ell,\\
+    Q^{(h)}_b   & \text{if } b \ge \ell
+  \end{cases}
+  \qquad (b \in \{0, \dots, K\}).
+\]
+Clearly $H^{(0)} = Q^{(h)}$, $H^{(K+1)} = Q^{(h+1)}$, and at boundaries $\ell = 0$ and $\ell = K$ we have $H^{(\ell+1)} = H^{(\ell)}$ because $Q^{(h)}_0 = Q^{(h+1)}_0 = 0$ and $Q^{(h)}_K = Q^{(h+1)}_K = 0$.
+
+Now fix an internal boundary $\ell \in \{1, \dots, K-1\}$. Since $\Delta := Q^{(h+1)}_\ell - Q^{(h)}_\ell$ is balanced, Lemma~\ref{lem:cycle-decomp} decomposes $\Delta = \sum_{r=1}^R C^{(r)}$ into simple alternating cycles whose partial sums $S^{(r)}$ lie entrywise between $0$ and $\Delta$. Define $U^{(r)}$ ($0 \le r \le R$) by replacing the $\ell$-th matrix of $H^{(\ell)}$ with $Q^{(h)}_\ell + S^{(r)}$, so $U^{(0)} = H^{(\ell)}$ and $U^{(R)} = H^{(\ell+1)}$. By Lemma~\ref{lem:between-rounded}, every $U^{(r)}$ satisfies the strict rounding bound with parameters $(n^*, d^*)$ across all boundaries $b \in \{0, \dots, K\}$. Therefore Corollary~\ref{cor:pair-safe} implies that, for every $0 \le r \le R$, the table $W^{(r)} := \operatorname{Restore}(X, U^{(r)})$ is $-1$-safe \emph{and} satisfies $W^{(r)}_\ell + W^{(r)}_{\ell+1} \ge -1$ cellwise.
+
+For each cycle step $r \in \{0, \dots, R-1\}$, $W^{(r+1)}$ differs from $W^{(r)}$ only on layers $(\ell, \ell+1)$, where $(W^{(r)}_\ell, W^{(r)}_{\ell+1}) \mapsto (W^{(r)}_\ell + C^{(r+1)}, W^{(r)}_{\ell+1} - C^{(r+1)})$. Because both $W^{(r)}$ and $W^{(r+1)}$ are $-1$-safe and $W^{(r)}_\ell + W^{(r)}_{\ell+1} \ge -1$, Proposition~\ref{prop:chord-split} transforms $W^{(r)}$ into $W^{(r+1)}$ via $-1$-safe basic moves in $\B_{I,J,K}$. Concatenating these move sequences over $r = 0, \dots, R-1$, internal boundaries $\ell = 1, \dots, K-1$, and intervals $h = 0, \dots, d-1$ yields a $-1$-safe basic-move path from $X$ to $Y$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:conjecture14}]
+Let $b = AX^0$ for an observed table $X^0 \in \Z_{\ge 0}^{I \times J \times K}$, and let $X, Y \in \F_{A,b}$. Then $X, Y \ge 0$ and $AX = b = AY$, so~\eqref{eq:margins} holds. Theorem~\ref{thm:main} furnishes a $-1$-safe basic-move path $X = Z^{(0)}, \dots, Z^{(L)} = Y$, and Lemma~\ref{lem:margins} guarantees $AZ^{(t)} = b$ for every $t$, so the entire path lies in $\Fbar_{A,b}$.
+\end{proof}
+
+\section{Sharpness and Structural Obstructions}\label{sec:obstructions}
+
+We record two concrete examples clarifying why both the $-1$ relaxation and the multi-step time discretization in Sections~\ref{sec:rounding}--\ref{sec:path} are genuinely required.
+
+\begin{proposition}[Sharpness of the $-1$ bound]\label{prop:sharp}
+There exist distinct $2 \times 3 \times 3$ tables $X, Y \in \Z_{\ge 0}^{2 \times 3 \times 3}$ with identical two-way margins such that $X$ admits no nonnegative $2 \times 2 \times 2$ basic move (i.e., $X + M \notin \Z_{\ge 0}^{2 \times 3 \times 3}$ for all $M \in \B_{2,3,3}$). Thus no uniform lower bound strictly greater than $-1$ suffices among integer tables.
+\end{proposition}
+\begin{proof}
+Define the $3 \times 3$ layers $(X_1, X_2)$ and $(Y_1, Y_2)$ by
+\[
+  X_1 = \begin{pmatrix} 0 & 1 & 0 \\ 0 & 0 & 1 \\ 1 & 0 & 0 \end{pmatrix}, \quad
+  X_2 = \begin{pmatrix} 0 & 0 & 1 \\ 1 & 0 & 0 \\ 0 & 1 & 0 \end{pmatrix}, \qquad
+  Y_1 = X_2, \quad Y_2 = X_1.
+\]
+Clearly $X \neq Y$, both have all row and column sums equal to $1$ in each layer, and $X_1 + X_2 = Y_1 + Y_2$ has $0$ on the main diagonal and $1$ off the diagonal. Any basic move $M \in \B_{2,3,3}$ restricts on layer~$1$ to a $2 \times 2$ submatrix with two $+1$ entries and two $-1$ entries. Yet every $2 \times 2$ submatrix of $X_1$ contains at most one $+1$ entry (as $X_1$ is a permutation matrix), so subtracting $1$ from two cells of a $2 \times 2$ submatrix of $X_1$ necessarily produces $-1$.
+\end{proof}
+
+In small examples, one can often connect $X$ and $Y$ through a \emph{single} signed intermediate table $Z \in \Fbar_{A,b}$ whose cellwise layer-transfer distance $\tau_{ij}(U, V) := \frac{1}{2} \sum_{k=1}^K |V_{ijk} - U_{ijk}|$ to both $X$ and $Y$ is at most $1$. Our next proposition shows that even when $\tau_{ij}(X, Y) = 2$ everywhere, such a single common midpoint need not exist.
+
+\begin{proposition}[Non-existence of a common signed midpoint]\label{prop:no-midpoint}
+There exist $5 \times 5 \times 5$ tables $X, Y \in \Z_{\ge 0}^{5 \times 5 \times 5}$ with all three two-way margins identically equal to $2$ and $\tau_{ij}(X, Y) = 2$ for every $(i, j) \in [5]^2$, such that no integer table $Z \in \Z^{5 \times 5 \times 5}$ (even allowing arbitrarily negative entries) has identical two-way margins and satisfies $\tau_{ij}(X, Z) \le 1$ and $\tau_{ij}(Z, Y) \le 1$ for all $(i, j) \in [5]^2$. Nevertheless, $X$ and $Y$ are connected by a $-1$-safe basic-move path.
+\end{proposition}
+\begin{proof}
+Index rows, columns, and layers by $\{0, 1, 2, 3, 4\}$. Define $X$ by placing $2$ at layer $k \equiv i + j \pmod{5}$ for each $(i, j)$ and $0$ elsewhere. Define $Y \in \{0, 1\}^{5 \times 5 \times 5}$ by placing $1$ at the two layers listed in entry $(i, j)$ of the following $5 \times 5$ array (and $0$ at the remaining three layers):
+\[
+  \begin{array}{c|ccccc}
+    i \backslash j & 0 & 1 & 2 & 3 & 4 \\\hline
+    0 & \{1,2\} & \{0,2\} & \{3,4\} & \{0,4\} & \{1,3\} \\
+    1 & \{0,2\} & \{0,1\} & \{1,4\} & \{2,3\} & \{3,4\} \\
+    2 & \{3,4\} & \{1,4\} & \{0,2\} & \{1,3\} & \{0,2\} \\
+    3 & \{0,4\} & \{2,3\} & \{1,3\} & \{0,2\} & \{1,4\} \\
+    4 & \{1,3\} & \{3,4\} & \{0,2\} & \{1,4\} & \{0,2\}
+  \end{array}
+\]
+In every row and every column, each label in $\{0, 1, 2, 3, 4\}$ appears exactly twice, and $i + j \bmod 5$ never belongs to the pair at $(i, j)$. Consequently, all two-way margins of both $X$ and $Y$ equal $2$, and at every $(i, j)$ the fiber vectors $X_{ij\bullet}$ and $Y_{ij\bullet}$ have disjoint supports ($2$ at one coordinate versus $1$ at two other coordinates), giving $\tau_{ij}(X, Y) = \frac{1}{2}(2 + 1 + 1) = 2$.
+
+Suppose $Z \in \Z^{5 \times 5 \times 5}$ has all two-way margins equal to $2$ and satisfies $\tau_{ij}(X, Z) \le 1$ and $\tau_{ij}(Z, Y) \le 1$ for all $(i, j)$. Since $\|X_{ij\bullet} - Y_{ij\bullet}\|_1 = 4$, the triangle inequality $\|X_{ij\bullet} - Z_{ij\bullet}\|_1 + \|Z_{ij\bullet} - Y_{ij\bullet}\|_1 \ge 4$ must hold with equality on every coordinate $k \in \{0, \dots, 4\}$. Hence $Z_{ijk}$ lies between $X_{ijk}$ and $Y_{ijk}$ for every $(i, j, k)$. Because $\sum_{k=0}^4 Z_{ijk} = 2$ and $\|X_{ij\bullet} - Z_{ij\bullet}\|_1 = 2$, $Z_{ij\bullet}$ must retain $1$ at the unique layer $k \equiv i + j \pmod 5$ of $X$ and select $1$ at \emph{exactly one} of the two layers in $\operatorname{supp}(Y_{ij\bullet})$.
+
+Subtracting $\frac{1}{2} X$ (which already contributes $1$ to every row-layer and column-layer sum) leaves a binary selection $S \in \{0, 1\}^{5 \times 5 \times 5}$ supported inside $\operatorname{supp}(Y)$ that must select exactly one of the two $1$-cells of $Y$ on every coordinate line (fixing $(i, j)$, fixing $(i, k)$, or fixing $(j, k)$). Thus any two $1$-cells of $Y$ lying on a common coordinate line must receive \emph{opposite} binary values under $S$. Yet the following nine $1$-cells of $Y$ form a closed odd cycle in which consecutive cells share a coordinate line:
+\begin{align*}
+  &(0,0,1) \stackrel{\text{col}}{\sim} (4,0,1) \stackrel{\text{row}}{\sim} (4,3,1) \stackrel{\text{col}}{\sim} (2,3,1) \stackrel{\text{cell}}{\sim} (2,3,3) \\
+  &\qquad \stackrel{\text{col}}{\sim} (1,3,3) \stackrel{\text{cell}}{\sim} (1,3,2) \stackrel{\text{row}}{\sim} (1,0,2) \stackrel{\text{col}}{\sim} (0,0,2) \stackrel{\text{cell}}{\sim} (0,0,1).
+\end{align*}
+Traversing this $9$-cycle flips the binary selection nine times before returning to $(0, 0, 1)$, a contradiction. By Theorem~\ref{thm:main}, $X$ and $Y$ are nonetheless connected by $-1$-safe basic moves (our constructive generator produces a $30$-move path, and an explicit $19$-move path also exists).
+\end{proof}
+
+\begin{remark}[Structural zeros and independent $4 \times 4 \times 4$ check]\label{rem:structural-zeros}
+Proposition~\ref{prop:chord-split} uses the absence of structural zeros when introducing the chord $e = (i_3, j_1)$, which need not belong to the support of $X$ or $Y$. If certain cells are constrained to remain $0$ at all intermediate steps, chord moves touching forbidden cells become unavailable and $-1$-relaxed basic moves may fail even to generate the integer kernel on allowed cells. Separately, for $4 \times 4 \times 4$ tables without structural zeros, one can also verify Corollary~\ref{cor:conjecture14} directly on all $15$ symmetry classes ($148{,}968$ moves) of the complete Markov basis computed by Hemmecke and Malkin~\cite{HemmeckeMalkin2009}, because every basis move has at least one layer without $+2$ and a distinct layer without $-2$.
+\end{remark}
+
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+To eliminate any possibility of subtle indexing, sign, or boundary-case errors in the constructive algorithm, we formalized the entire proof of Theorem~\ref{thm:main} and Corollary~\ref{cor:conjecture14} in the Lean~4 theorem prover (version \texttt{4.19.0}), relying exclusively on Lean's standard library (\texttt{Std}) without external packages.
+
+\subsection{Specification Layer}
+
+A three-way table is represented as a total function \texttt{Table I J K := Fin I -> Fin J -> Fin K -> Int} over unbounded integers $\Z$. An ordered pair of distinct indices along an axis of length $n$ is a structure \texttt{Pair n} carrying \texttt{pos neg : Fin n} and a proof \texttt{distinct : pos != neg}, and a move \texttt{Move I J K} bundles three such pairs (\texttt{row}, \texttt{col}, \texttt{layer}). Its action \texttt{Move.apply} adds the product of three $\Z$-valued pulses to each cell, matching Definition~\ref{def:basic-move}.
+
+Safety and path validity are specified independently of the generator via an executable partial replay function:
+\begin{verbatim}
+def Safe (x : Table I J K) := forall i j k, -1 <= x i j k
+
+def replay (x : Table I J K) : List (Move I J K) -> Option (Table I J K)
+  | []      => if Safe x then some x else none
+  | m :: ms => if Safe x then replay (m.apply x) ms else none
+\end{verbatim}
+Accordingly, \texttt{replay x ms = some y} holds if and only if every state along the trajectory---the start table \texttt{x}, every intermediate table, and the final table---satisfies \texttt{Safe}, and the final table equals \texttt{y}. Margin conservation (\texttt{MinusOne.margins}) proves that every \texttt{Move.apply} preserves \texttt{axisSum} along all three axes.
+
+With \texttt{Nonnegative x} ($\forall i, j, k,\ 0 \le x_{ijk}$) and \texttt{SameMargins x y} (equality of all three \texttt{axisSum} families), the top-level theorems in \texttt{Connectivity.lean} take the exact form:
+\begin{verbatim}
+theorem generate_replay {x y : Table I J K} (hx : Nonnegative x) (hy : Nonnegative y)
+    (hm : SameMargins x y) : replay x (generate hx hy hm).val = some y
+
+theorem conjecture14 (_hi : 3 < I) (_hj : 3 < J) (_hk : 3 < K)
+    {x y : Table I J K} (hx : Nonnegative x) (hy : Nonnegative y)
+    (hm : SameMargins x y) : Exists fun ms => replay x ms = some y
+\end{verbatim}
+
+\subsection{Module Architecture and Axiom Audit}
+
+The formalization comprises $11$ Lean modules totaling roughly $2{,}850$ lines of code:
+\begin{itemize}[nosep]
+  \item \texttt{MinusOne.lean} \& \texttt{PrefixModel.lean}: core specification of tables, moves, \texttt{Safe}, \texttt{replay}, margin conservation, cumulative differences, and table restoration;
+  \item \texttt{MatrixRounding.lean} \& \texttt{TimeGrid.lean}: constructive zero-line-sum rounding (\texttt{roundMatrix}, Proposition~\ref{prop:matrix-rounding}) and the LCM midpoint divisibility theorem (Lemma~\ref{lem:midpoint});
+  \item \texttt{PrefixSafety.lean} \& \texttt{GridStates.lean}: telescoping contiguous-interval safety (Theorem~\ref{thm:interval-safe}) and assembly of endpoint/midpoint grid states;
+  \item \texttt{SignedCycles.lean}, \texttt{Hexagon.lean}, \& \texttt{Cycle.lean}: sign-consistent cycle decomposition (Lemma~\ref{lem:cycle-decomp}) and recursive safe chord splitting (Proposition~\ref{prop:chord-split});
+  \item \texttt{BoundaryPath.lean} \& \texttt{Connectivity.lean}: single-boundary transitions, materialization of rounded grid states into \texttt{Vector} caches for efficient evaluation, and the global sweep proving \texttt{generate\_replay} and \texttt{conjecture14}.
+\end{itemize}
+
+Querying \texttt{\#print axioms} on \texttt{generate\_replay} and \texttt{conjecture14} in a clean build from source confirms that both theorems depend solely on Lean's three standard foundational axioms (\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}), with zero occurrences of \texttt{sorryAx}, \texttt{native\_decide}, or user-declared axioms. As an external sanity check, evaluating \texttt{Connectivity.generate} inside Lean on finite benchmarks---including the $5 \times 5 \times 5$ instance of Proposition~\ref{prop:no-midpoint}---and piping the resulting move lists into a standalone Python verifier reproduces a valid $30$-move trajectory with minimum intermediate cell count $-1$.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

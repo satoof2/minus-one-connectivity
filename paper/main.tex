@@ -1,12 +1,56 @@
 \documentclass[11pt]{article}
 
-\usepackage[margin=1in]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage[a4paper,margin=23mm]{geometry}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs}
 \usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,backgrounds}
+\usepackage[most]{tcolorbox}
+\usepackage{placeins}
 \usepackage{url}
-\usepackage[hidelinks]{hyperref}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
 
+\setlength{\parskip}{0.42em}
+\setlength{\parindent}{0pt}
+
+% Colorboxes matching elementary-draft.tex
+\newtcolorbox{goalbox}[1]{
+  colback=blue!4!white,
+  colframe=blue!55!black,
+  fonttitle=\bfseries,
+  before title={\hypersetup{linkcolor=white}},
+  title={#1},
+  arc=2mm,
+  boxrule=0.8pt,
+  left=3mm,right=3mm,top=2mm,bottom=2mm
+}
+
+\newtcolorbox{ideabox}[1]{
+  colback=orange!5!white,
+  colframe=orange!65!black,
+  fonttitle=\bfseries,
+  before title={\hypersetup{linkcolor=white}},
+  title={#1},
+  arc=2mm,
+  boxrule=0.8pt,
+  left=3mm,right=3mm,top=2mm,bottom=2mm
+}
+
+\newtcolorbox{standalonebox}[1]{
+  colback=green!4!white,
+  colframe=green!45!black,
+  fonttitle=\bfseries,
+  before title={\hypersetup{linkcolor=white}},
+  title={#1},
+  arc=2mm,
+  boxrule=0.8pt,
+  left=3mm,right=3mm,top=2mm,bottom=2mm
+}
+
+% Theorem environments
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{lemma}[theorem]{Lemma}
@@ -17,18 +61,50 @@
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
 
+% Mathematical macros
 \newcommand{\Z}{\mathbb{Z}}
 \newcommand{\N}{\mathbb{N}}
 \newcommand{\Q}{\mathbb{Q}}
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\F}{\mathcal{F}}
 \newcommand{\Fbar}{\bar{\mathcal{F}}}
-\newcommand{\B}{\mathcal{B}}
-\newcommand{\1}{\mathbf{1}}
 \DeclareMathOperator{\lcm}{lcm}
+\newcommand{\floor}[1]{\lfloor #1 \rfloor}
+\newcommand{\ceil}[1]{\lceil #1 \rceil}
 
-\title{Connecting Three-Way Contingency Tables via Basic Moves\\with $-1$ Cell Relaxation}
-% Replace \author{} with author name(s) and affiliation(s) before submission.
+% TikZ 3x3 grid helpers (highlights -1 cells in light red)
+\newcommand{\tgrid}[3]{
+  \begin{scope}[shift={(#1,#2)}]
+    \foreach \row [count=\r] in {#3} {
+      \foreach \val [count=\c] in \row {
+        \pgfmathsetmacro{\x}{(\c-1)*0.64}
+        \pgfmathsetmacro{\y}{-(\r-1)*0.64}
+        \ifnum\val=-1
+          \fill[red!18] (\x,\y) rectangle (\x+0.64,\y-0.64);
+        \fi
+        \draw[black!75] (\x,\y) rectangle (\x+0.64,\y-0.64);
+        \node[font=\small] at (\x+0.32,\y-0.32) {$\val$};
+      }
+    }
+  \end{scope}
+}
+
+\newcommand{\sgrid}[3]{
+  \begin{scope}[shift={(#1,#2)}]
+    \foreach \row [count=\r] in {#3} {
+      \foreach \val [count=\c] in \row {
+        \pgfmathsetmacro{\x}{(\c-1)*0.68}
+        \pgfmathsetmacro{\y}{-(\r-1)*0.68}
+        \draw[black!75] (\x,\y) rectangle (\x+0.68,\y-0.68);
+        \node[font=\small] at (\x+0.34,\y-0.34) {$\val$};
+      }
+    }
+  \end{scope}
+}
+
+\title{\textbf{Connecting Three-Way Contingency Tables\\via Basic Moves with $-1$ Cell Relaxation}\\[4pt]
+\large A Top-Down Constructive Proof and Formal Verification in Lean~4}
+% Replace \author{} with author name(s) and affiliation(s) before journal submission.
 \author{}
 \date{}
 
@@ -36,361 +112,1195 @@
 \maketitle
 
 \begin{abstract}
-Under the no-three-way interaction log-linear model, the fiber of a three-way $I \times J \times K$ contingency table consists of all nonnegative integer tables sharing its three two-way margins. Whereas connecting every fiber through nonnegative intermediate tables requires Markov bases of arbitrarily high degree as $I, J, K$ grow, it has been conjectured by Yoshida and Barnhill (2024) that allowing intermediate cell counts to drop to $-1$ makes the set of $2 \times 2 \times 2$ basic moves sufficient to connect every fiber for all $I, J, K > 3$. We prove this conjecture in full generality: for arbitrary $I, J, K \in \N$, any two nonnegative integer tables of size $I \times J \times K$ with identical two-way margins are connected by a finite sequence of $2 \times 2 \times 2$ basic moves along which every intermediate cell remains at least $-1$. Our proof is constructive and does not rely on Markov basis enumeration. It combines zero-sum rounding of cumulative layer differences---whose telescoping errors simultaneously keep every single layer and every adjacent pair of layers above $-1$---with midpoint transitions across rational threshold times and a chord-splitting induction for long alternating cycles. We also show that the lower bound $-1$ is sharp, construct a $5 \times 5 \times 5$ fiber proving that no single signed intermediate table need lie within unit layer-transfer distance of both endpoints, and describe a complete, axiom-clean formalization of the main theorem and path generator in Lean~4.
+In a three-way $I \times J \times K$ contingency table of nonnegative integers, a $2 \times 2 \times 2$ \emph{basic move} adds $+1$ and $-1$ alternately to the eight corners of a $2 \times 2 \times 2$ subtable, preserving all row sums, column sums, and vertical (tube) sums. Whereas connecting two tables with identical two-way sums through \emph{nonnegative} intermediate tables requires move sets (Markov bases) of arbitrarily large degree as $I, J, K$ grow, Yoshida and Barnhill (2024) conjectured that allowing intermediate cell counts to drop to $-1$ makes $2 \times 2 \times 2$ basic moves alone sufficient whenever $I, J, K > 3$. We prove this conjecture in full generality: for arbitrary positive integers $I, J, K$, any two nonnegative integer tables of size $I \times J \times K$ with identical two-way sums are connected by a finite sequence of $2 \times 2 \times 2$ basic moves along which every intermediate cell count remains at least $-1$.
+
+To make the proof completely transparent, this paper is organized top-down. We first explain why naive cell-by-cell rounding fails and introduce the three guiding ideas of our construction---(1)~zero-line-sum rounding of \emph{cumulative} layer differences, whose telescoping errors keep both every single layer and every adjacent pair of layers at least $-1$; (2)~midpoint transitions across rational threshold times, updating one layer boundary at a time; and (3)~safe splitting of long alternating cycles via an off-cycle detour cell. We then assemble the complete proof of the main theorem from two purely two-dimensional grid theorems, each proved in its own self-contained section that can be read independently of the rest of the paper. Worked examples, a $5 \times 5 \times 5$ parity obstruction showing that no single common intermediate table suffices in general, and a complete axiom-clean formalization in Lean~4 complement the proof.
 \end{abstract}
 
-\noindent\textbf{Keywords:} three-way contingency table, no-three-way interaction model, Markov basis, basic move, negative cell count relaxation, matrix rounding, formal verification.
+\noindent\textbf{Keywords:} three-way contingency table, no-three-way interaction model, Markov basis, $2 \times 2 \times 2$ basic move, negative cell count relaxation, zero-sum matrix rounding, formal verification.
 
-\smallskip
 \noindent\textbf{MSC 2020:} 62H17, 13P25, 60J22, 05C40, 68V20.
 
-\section{Introduction}\label{sec:intro}
+\tableofcontents
 
-Exact conditional inference for discrete log-linear models relies on exploring the \emph{fiber} $\F_{A,b} = \{u \in \Z_{\ge 0}^d : Au = b\}$ of nonnegative integer contingency tables sharing the sufficient statistics $b = Au$ of an observed table. In their foundational work, Diaconis and Sturmfels~\cite{DS1998} showed that a finite set of integer moves $\mathcal{M} \subset \ker_{\Z}(A)$ renders the resulting fiber graph connected for every right-hand side $b$ if and only if the corresponding binomials generate the toric ideal $I_A$; such a set $\mathcal{M}$ is called a \emph{Markov basis}.
+% =============================================================================
+\section{Introduction, Problem Setup, and Main Result}\label{sec:intro}
+% =============================================================================
 
-For three-way $I \times J \times K$ contingency tables under the \emph{no-three-way interaction model}---where the sufficient statistics are all three two-way margins (line sums along each coordinate axis)---computing or even storing a Markov basis rapidly becomes intractable. Indeed, De Loera and Onn~\cite{DeLoeraOnn2006} proved that Markov bases of three-way tables are arbitrarily complicated: both the degree and the number of indispensable moves grow without bound with the table dimensions. The simplest margin-preserving moves, by contrast, are the \emph{basic moves} (or $2 \times 2 \times 2$ minors), each modifying the eight cells of a $2 \times 2 \times 2$ subtable by $\pm 1$ with alternating signs. Basic moves generate the integer kernel $\ker_{\Z}(A)$, yet fail to connect nonnegative fibers even for $3 \times 3 \times 3$ tables.
+\subsection{Statistical Motivation and Background}
 
-To avoid computing full Markov bases while preserving irreducibility of Markov chain Monte Carlo (MCMC) samplers, Bunea and Besag~\cite{BuneaBesag2000} and Chen, Dinwoodie, Dobra, and Huber~\cite{ChenDinwoodieDobraHuber2005} proposed expanding the state space during transitions by permitting cell entries to take the value $-1$ (recording samples only when the chain visits nonnegative tables; see also~\cite{ChenDinwoodieYoshida2009} and the recent survey~\cite[Section~4]{AlmendraDeLoeraPetrovic2024}). Under this $-1$ relaxation, connectivity of $\F_{A,b}$ using \emph{only $2 \times 2 \times 2$ basic moves} was established for several low-dimensional families:
+In exact conditional inference for discrete log-linear models, one wishes to explore the set---called a \emph{fiber}---of all nonnegative integer contingency tables sharing the same marginal totals as an observed table. In their foundational paper, Diaconis and Sturmfels~\cite{DS1998} proved that a finite collection of margin-preserving integer moves connects every fiber through nonnegative tables if and only if the associated binomials generate a corresponding toric ideal; such a move collection is called a \emph{Markov basis}.
+
+For three-way $I \times J \times K$ tables under the \emph{no-three-way interaction model}, the fixed marginal totals are the three families of two-way sums (row sums within each layer, column sums within each layer, and vertical sums across layers). Computing or storing a Markov basis for this model quickly becomes intractable: De Loera and Onn~\cite{DeLoeraOnn2006} proved that both the number of modified cells and the size of minimal Markov bases grow without bound as $I, J, K$ increase. By contrast, the simplest margin-preserving operations are the \emph{$2 \times 2 \times 2$ basic moves}, each modifying just eight cells at the corners of a $2 \times 2 \times 2$ box by $\pm 1$. Basic moves generate all integer tables with zero two-way sums over $\Z$, yet fail to connect nonnegative tables if every intermediate table is required to stay nonnegative.
+
+To bypass full Markov bases in Markov chain Monte Carlo (MCMC) sampling, Bunea and Besag~\cite{BuneaBesag2000} and Chen, Dinwoodie, Dobra, and Huber~\cite{ChenDinwoodieDobraHuber2005} proposed allowing intermediate tables along a walk to contain entries as small as $-1$ (recording samples only when the walk visits nonnegative tables; see also~\cite{ChenDinwoodieYoshida2009} and the recent survey~\cite[Section~4]{AlmendraDeLoeraPetrovic2024}). Under this $-1$ relaxation, connectivity using \emph{only $2 \times 2 \times 2$ basic moves} was previously established for three low-dimensional families:
 \begin{itemize}[nosep]
   \item $2 \times J \times K$ tables~\cite{BuneaBesag2000,RapalloYoshida2010} (see also~\cite[Theorem~13]{YoshidaBarnhill2024});
-  \item $3 \times 3 \times K$ tables~\cite{Lee2018}, building on the minimal Markov basis of Aoki and Takemura~\cite{AokiTakemura2003a};
-  \item $3 \times 4 \times K$ tables~\cite[Proposition~11]{YoshidaBarnhill2024}, by decomposing the indispensable moves classified by Aoki and Takemura~\cite{AokiTakemura2003b}.
+  \item $3 \times 3 \times K$ tables~\cite{Lee2018}, using the minimal Markov basis of Aoki and Takemura~\cite{AokiTakemura2003a};
+  \item $3 \times 4 \times K$ tables~\cite[Proposition~11]{YoshidaBarnhill2024}, using the indispensable moves of Aoki and Takemura~\cite{AokiTakemura2003b}.
 \end{itemize}
-Whether basic moves connect every three-way fiber under $-1$ relaxation when all three dimensions are at least $4$ remained open and was posed as Conjecture~14 by Yoshida and Barnhill~\cite{YoshidaBarnhill2024}.
+Whether $2 \times 2 \times 2$ basic moves connect every three-way fiber under $-1$ relaxation when all three dimensions exceed $3$ remained open and was formulated as \textbf{Conjecture~14} by Yoshida and Barnhill~\cite{YoshidaBarnhill2024}.
 
-In this paper, we resolve this question affirmatively for all finite dimensions $I, J, K$.
+In this paper we resolve Conjecture~14 affirmatively for all finite dimensions $I, J, K$. Before describing the proof, we define every term and piece of notation from scratch. Throughout the paper---including the intuitive overview in Section~\ref{sec:ideas}---every term is defined at or before its first appearance, and every cell index $(i, j, k)$ or $(i, j)$ and summation range $\sum_{k=a}^{b}$ is written explicitly.
 
-\begin{theorem}[General $-1$ relaxation connectivity]\label{thm:main}
-Let $I, J, K \in \N$, and let $X, Y \in \Z_{\ge 0}^{I \times J \times K}$ be two nonnegative integer tables having identical two-way margins along all three coordinate axes:
-\begin{equation}\label{eq:margins}
-  \sum_{i=1}^I X_{ijk} = \sum_{i=1}^I Y_{ijk}, \qquad
-  \sum_{j=1}^J X_{ijk} = \sum_{j=1}^J Y_{ijk}, \qquad
-  \sum_{k=1}^K X_{ijk} = \sum_{k=1}^K Y_{ijk}
-\end{equation}
-for all $i \in \{1,\dots,I\}$, $j \in \{1,\dots,J\}$, and $k \in \{1,\dots,K\}$. Then there exists a finite sequence of tables $X = Z^{(0)}, Z^{(1)}, \dots, Z^{(L)} = Y$ in $\Z^{I \times J \times K}$ such that:
-\begin{enumerate}[label=(\roman*),nosep]
-  \item for each $t \in \{0, \dots, L-1\}$, the difference $Z^{(t+1)} - Z^{(t)}$ is a $2 \times 2 \times 2$ basic move; and
-  \item for each $t \in \{0, \dots, L\}$ and every cell $(i, j, k)$, one has $Z^{(t)}_{ijk} \ge -1$.
+\subsection{Three-Way Tables, Two-Way Sums, and Basic Moves}
+
+Let $I, J, K$ be positive integers ($I \ge 1$, $J \ge 1$, $K \ge 1$). A \textbf{three-way table} of size $I \times J \times K$ is a collection of $K$ rectangular $I \times J$ grids stacked from top ($k = 1$) to bottom ($k = K$); we call each individual $I \times J$ grid a \textbf{layer} (or sheet). Every cell is specified by an ordered triple $(i, j, k)$ (Figure~\ref{fig:3dtable}):
+\begin{itemize}[nosep]
+  \item $i \in \{1, 2, \dots, I\}$ is the \textbf{row index} (from top to bottom within each layer);
+  \item $j \in \{1, 2, \dots, J\}$ is the \textbf{column index} (from left to right within each layer);
+  \item $k \in \{1, 2, \dots, K\}$ is the \textbf{layer index} (from layer $1$ at the top to layer $K$ at the bottom).
+\end{itemize}
+We write $X(i, j, k)$ for the number stored in \textbf{cell $(i, j, k)$} of a three-way table $X$. When we refer to row $i$ and column $j$ without fixing a layer, we call $(i, j)$ a \textbf{planar position} (or simply \textbf{position $(i, j)$}). Throughout this paper, no \emph{structural zeros} are imposed: every cell $(i, j, k)$ is allowed to vary over integers subject only to the sum and lower-bound conditions stated below.
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}
+  \tgrid{0}{0}{{1,0,2},{0,1,0},{1,0,1}}
+  \tgrid{3.5}{0}{{0,1,0},{2,0,1},{0,1,1}}
+  \tgrid{7.0}{0}{{3,0,1},{0,2,0},{1,1,0}}
+  \node[above] at (0.96,0.08) {\small Layer $k=1$};
+  \node[above] at (4.46,0.08) {\small Layer $k=2$};
+  \node[above] at (7.96,0.08) {\small Layer $k=3$};
+  \draw[-{Stealth}] (0,-2.18)--(1.92,-2.18) node[midway,below]{\small Column $j = 1, 2, 3$};
+  \draw[-{Stealth}] (-0.28,0)--(-0.28,-1.92) node[midway,left]{\small Row $i = 1, 2, 3$};
+  \draw[orange!85!black,very thick] (3.5+0.64,-0.64*3) rectangle (3.5+0.64*2,-0.64*2);
+  \draw[orange!85!black,-{Stealth},thick] (5.8,-2.35) node[below,font=\small]{Cell $(3,2,2)$ has value $X(3,2,2)=1$}
+    -- (3.5+0.96,-1.96);
+\end{tikzpicture}
+\caption{A $3 \times 3 \times 3$ three-way table $X$ viewed as three stacked $3 \times 3$ layers. For instance, row $3$, column $2$ of layer $2$ has entry $X(3, 2, 2) = 1$.}
+\label{fig:3dtable}
+\end{figure}
+
+\paragraph{Summation convention.}
+For integers $a$ and $b$ with $a \le b$, $\sum_{k=a}^{b} f(k)$ denotes the sum $f(a) + f(a+1) + \dots + f(b)$ (just $f(a)$ when $a = b$). Whenever $a > b$ (for example $\sum_{k=1}^{0} f(k)$, where there are zero terms), the empty sum is defined to be $0$. We always write both the lower and upper summation limits explicitly.
+
+\begin{definition}[Three families of two-way sums]\label{def:margins}
+For a three-way table $X$ of size $I \times J \times K$, its \textbf{two-way sums} (or \textbf{two-way margins}) are the following three families of line sums:
+\begin{enumerate}[label=(\textbf{\Alph*}),nosep]
+  \item \textbf{Row sums:} for each row $i \in \{1, \dots, I\}$ and layer $k \in \{1, \dots, K\}$,
+        $\displaystyle \sum_{j=1}^{J} X(i, j, k)$.
+  \item \textbf{Column sums:} for each column $j \in \{1, \dots, J\}$ and layer $k \in \{1, \dots, K\}$,
+        $\displaystyle \sum_{i=1}^{I} X(i, j, k)$.
+  \item \textbf{Vertical (tube) sums:} for each position $(i, j) \in \{1, \dots, I\} \times \{1, \dots, J\}$,
+        $\displaystyle \sum_{k=1}^{K} X(i, j, k)$.
 \end{enumerate}
-\end{theorem}
+Two tables $X$ and $Y$ of size $I \times J \times K$ have \textbf{identical two-way sums} if their row sums~(A), column sums~(B), and vertical sums~(C) agree for all indices $i, j, k$.
+\end{definition}
 
-Restricting Theorem~\ref{thm:main} to $I, J, K > 3$ directly settles Conjecture~14 of Yoshida and Barnhill~\cite{YoshidaBarnhill2024}.
+Next we define the minimal operation that modifies a three-way integer table without changing any of its two-way sums~(A), (B), or~(C).
+
+\begin{definition}[$2 \times 2 \times 2$ basic move]\label{def:basic-move}
+Choose two distinct row indices $i_1, i_2 \in \{1, \dots, I\}$ ($i_1 \neq i_2$), two distinct column indices $j_1, j_2 \in \{1, \dots, J\}$ ($j_1 \neq j_2$), and two distinct layer indices $k_1, k_2 \in \{1, \dots, K\}$ ($k_1 \neq k_2$). The associated \textbf{$2 \times 2 \times 2$ basic move} (or simply \textbf{basic move}) modifies only the eight cells with $i \in \{i_1, i_2\}$, $j \in \{j_1, j_2\}$, $k \in \{k_1, k_2\}$ as follows (Figure~\ref{fig:basic-move}), leaving all other $IJK - 8$ cells unchanged:
+\begin{itemize}[nosep]
+  \item \textbf{On layer $k_1$:} add $+1$ to $(i_1, j_1, k_1)$ and $(i_2, j_2, k_1)$, and add $-1$ to $(i_1, j_2, k_1)$ and $(i_2, j_1, k_1)$.
+  \item \textbf{On layer $k_2$:} reverse all four signs---add $-1$ to $(i_1, j_1, k_2)$ and $(i_2, j_2, k_2)$, and add $+1$ to $(i_1, j_2, k_2)$ and $(i_2, j_1, k_2)$.
+\end{itemize}
+\end{definition}
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[scale=0.95]
+  % Layer k1
+  \begin{scope}[shift={(0,0)}]
+    \node[above] at (0.8,0.12) {\small Layer $k_1$};
+    \fill[red!14] (0.8,0) rectangle (1.6,-0.8);
+    \fill[red!14] (0,-0.8) rectangle (0.8,-1.6);
+    \draw[thick] (0,0) grid[step=0.8] (1.6,-1.6);
+    \node[left] at (-0.08,-0.4) {\small Row $i_1$};
+    \node[left] at (-0.08,-1.2) {\small Row $i_2$};
+    \node[below] at (0.4,-1.68) {\small $j_1$};
+    \node[below] at (1.2,-1.68) {\small $j_2$};
+    \node[below,font=\footnotesize] at (-0.28,-1.68) {Col};
+    \node at (0.4,-0.4) {$+1$};
+    \node at (1.2,-0.4) {$-1$};
+    \node at (0.4,-1.2) {$-1$};
+    \node at (1.2,-1.2) {$+1$};
+  \end{scope}
+
+  % Layer k2
+  \begin{scope}[shift={(4.4,0)}]
+    \node[above] at (0.8,0.12) {\small Layer $k_2$};
+    \fill[red!14] (0,0) rectangle (0.8,-0.8);
+    \fill[red!14] (0.8,-0.8) rectangle (1.6,-1.6);
+    \draw[thick] (0,0) grid[step=0.8] (1.6,-1.6);
+    \node[left] at (-0.08,-0.4) {\small Row $i_1$};
+    \node[left] at (-0.08,-1.2) {\small Row $i_2$};
+    \node[below] at (0.4,-1.68) {\small $j_1$};
+    \node[below] at (1.2,-1.68) {\small $j_2$};
+    \node[below,font=\footnotesize] at (-0.28,-1.68) {Col};
+    \node at (0.4,-0.4) {$-1$};
+    \node at (1.2,-0.4) {$+1$};
+    \node at (0.4,-1.2) {$+1$};
+    \node at (1.2,-1.2) {$-1$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Increments of a $2 \times 2 \times 2$ basic move (cells receiving $-1$ are shaded). Every affected row, column, and vertical tube receives one $+1$ and one $-1$, so all three families of two-way sums remain invariant.}
+\label{fig:basic-move}
+\end{figure}
+
+Figure~\ref{fig:basic-move} makes two properties immediate (and agrees verbatim with~\cite[Definition~4]{YoshidaBarnhill2024}):
+\begin{enumerate}[nosep]
+  \item \textbf{Conservation of two-way sums:} Every affected row, column, and vertical tube contains exactly one $+1$ and one $-1$, changing its sum by $(+1) + (-1) = 0$.
+  \item \textbf{Reversibility:} Swapping $k_1$ and $k_2$ (or swapping $i_1$ and $i_2$) negates all eight increments and undoes the basic move.
+\end{enumerate}
+Note also the degenerate case $\min(I, J, K) = 1$: if, say, $K = 1$, no two distinct layers exist so there are no basic moves, but equality of vertical sums~(C) already forces $X(i, j, 1) = \sum_{k=1}^{1} X(i, j, k) = \sum_{k=1}^{1} Y(i, j, k) = Y(i, j, 1)$, so $X = Y$ is connected by an empty sequence of $0$ basic moves.
+
+\subsection{Why $-1$ Relaxation Is Needed, and Statement of the Main Theorem}
+
+Given two tables $X$ and $Y$ of nonnegative integers ($X(i, j, k) \ge 0$ and $Y(i, j, k) \ge 0$ everywhere) with identical two-way sums, can we transform $X$ into $Y$ by a sequence of basic moves while keeping every intermediate table nonnegative? Even for $3 \times 3 \times 2$ tables, the answer is \emph{no}: a table can be completely rigid under nonnegative basic moves.
+
+\begin{example}[A $3 \times 3 \times 2$ pair isolated under nonnegative basic moves]\label{ex:stuck}
+Take $I = 3$, $J = 3$, $K = 2$, and consider the two tables $X$ and $Y$ in Figure~\ref{fig:stuck}.
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}
+  \node at (-0.6,-0.96) {$X:$};
+  \tgrid{0}{0}{{0,1,0},{0,0,1},{1,0,0}}
+  \tgrid{2.35}{0}{{0,0,1},{1,0,0},{0,1,0}}
+  \node[above] at (0.96,0.05) {\footnotesize Layer $1$};
+  \node[above] at (3.31,0.05) {\footnotesize Layer $2$};
+
+  \node at (5.35,-0.96) {$Y:$};
+  \tgrid{5.95}{0}{{0,0,1},{1,0,0},{0,1,0}}
+  \tgrid{8.3}{0}{{0,1,0},{0,0,1},{1,0,0}}
+  \node[above] at (6.91,0.05) {\footnotesize Layer $1$};
+  \node[above] at (9.26,0.05) {\footnotesize Layer $2$};
+\end{tikzpicture}
+\caption{Two $3 \times 3 \times 2$ nonnegative tables $X \neq Y$ ($Y$ swaps layers $1$ and $2$ of $X$) with identical two-way sums. No basic move can be applied to $X$ without creating a $-1$ entry.}
+\label{fig:stuck}
+\end{figure}
+
+In both $X$ and $Y$, every row sum and every column sum in each layer equals $1$, while the vertical sums equal $0$ on the diagonal positions $(1, 1), (2, 2), (3, 3)$ and $1$ on the six off-diagonal positions. Thus $X$ and $Y$ have identical two-way sums, yet $X \neq Y$ (for instance $X(1, 2, 1) = 1 \neq 0 = Y(1, 2, 1)$).
+
+However, \emph{every} basic move applied to $X$ produces $-1$ in some cell:
+\begin{itemize}[nosep]
+  \item Because $K = 2$, any basic move must use both layers $1$ and $2$, and at each of its four positions $(i_1, j_1), (i_1, j_2), (i_2, j_1), (i_2, j_2)$ it subtracts $1$ from either layer $1$ or layer $2$.
+  \item Choosing $2$ rows $\{i_1, i_2\} \subset \{1, 2, 3\}$ and $2$ columns $\{j_1, j_2\} \subset \{1, 2, 3\}$ selects $2 + 2 = 4 > 3$ elements from a $3$-element set, so by the pigeonhole principle at least one index $a \in \{1, 2, 3\}$ belongs to both $\{i_1, i_2\}$ and $\{j_1, j_2\}$.
+  \item Hence the diagonal position $(a, a)$ is one of the four modified positions. Since $X(a, a, 1) = 0$ and $X(a, a, 2) = 0$, subtracting $1$ on either layer forces that cell to $0 - 1 = -1$.
+\end{itemize}
+\end{example}
+
+Allowing intermediate cells to drop to $-1$ is therefore the \emph{smallest possible integer relaxation} under which basic moves alone can hope to connect all fibers. Remarkably, permitting $-1$ (while still forbidding $-2, -3, \dots$) suffices universally across \emph{all} dimensions and \emph{all} margin configurations.
+
+\begin{goalbox}{Theorem~\ref{thm:main} (Main Result: General $-1$ Relaxation Connectivity)}
+\begin{theorem}\label{thm:main}
+Let $I, J, K$ be arbitrary positive integers, and let $X$ and $Y$ be two three-way tables of size $I \times J \times K$ such that:
+\begin{enumerate}[label=(\arabic*),nosep]
+  \item for all $i \in \{1, \dots, I\}$, $j \in \{1, \dots, J\}$, and $k \in \{1, \dots, K\}$, both $X(i, j, k)$ and $Y(i, j, k)$ are nonnegative integers ($\ge 0$); and
+  \item $X$ and $Y$ have identical two-way sums in the sense of Definition~\ref{def:margins}:
+  \begin{equation}\label{eq:margins}
+    \begin{aligned}
+      \sum_{j=1}^{J} X(i, j, k) &= \sum_{j=1}^{J} Y(i, j, k), \qquad
+      \sum_{i=1}^{I} X(i, j, k) = \sum_{i=1}^{I} Y(i, j, k), \\
+      \sum_{k=1}^{K} X(i, j, k) &= \sum_{k=1}^{K} Y(i, j, k)
+    \end{aligned}
+  \end{equation}
+  for all $i \in \{1, \dots, I\}$, $j \in \{1, \dots, J\}$, and $k \in \{1, \dots, K\}$.
+\end{enumerate}
+Then there exists a finite sequence of $2 \times 2 \times 2$ basic moves (Definition~\ref{def:basic-move}) transforming $X$ step-by-step into $Y$ such that, in every table $Z$ visited along the sequence (including $X$, the table after each individual basic move, and $Y$), every cell satisfies
+\[
+  Z(i, j, k) \;\ge\; -1 \qquad \text{for all } i \in \{1, \dots, I\},\ j \in \{1, \dots, J\},\ k \in \{1, \dots, K\}.
+\]
+\end{theorem}
+\end{goalbox}
+
+(If one also allows zero dimensions $I, J, K \in \N = \{0, 1, 2, \dots\}$, as in our Lean~4 formalization, the case $\min(I, J, K) = 0$ has zero cells and holds vacuously with $0$ moves.) Specializing Theorem~\ref{thm:main} to $I, J, K > 3$ directly settles Conjecture~14 of Yoshida and Barnhill~\cite{YoshidaBarnhill2024}.
 
 \begin{corollary}[Resolution of Yoshida--Barnhill Conjecture~14]\label{cor:conjecture14}
-For all integers $I > 3$, $J > 3$, and $K > 3$, the set of $2 \times 2 \times 2$ basic moves connects all tables in every fiber $\F_{A,b}$ of the no-three-way interaction model within the $-1$-relaxed fiber $\Fbar_{A,b} = \{Z \in \Z^{I \times J \times K} : AZ = b,\ Z \ge -\1\}$.
+For all integers $I > 3$, $J > 3$, and $K > 3$, let $\F$ be any fiber of nonnegative integer $I \times J \times K$ tables with fixed two-way sums~(A), (B), (C), and let $\Fbar$ be the corresponding $-1$-relaxed fiber of integer tables having the same two-way sums and satisfying $Z(i, j, k) \ge -1$ for all $(i, j, k)$. Then every pair of tables $X, Y \in \F$ is connected within $\Fbar$ by $2 \times 2 \times 2$ basic moves.
 \end{corollary}
 
-\paragraph{Proof strategy and contributions.}
-Prior proofs for $3 \times 3 \times K$ and $3 \times 4 \times K$ inspected an explicit finite list of indispensable Markov basis elements and connected the positive and negative parts of each element by hand. Because no finite universal template of Markov basis elements exists as $\min(I, J, K) \to \infty$~\cite{DeLoeraOnn2006}, a dimension-independent argument must bypass Markov bases altogether. Our construction proceeds in three stages:
+\paragraph{Organization of the paper.}
+Figure~\ref{fig:roadmap} shows how the paper is structured:
+\begin{itemize}[nosep]
+  \item \textbf{Section~\ref{sec:ideas}} presents the top-down design of the proof and its three core ideas, explaining intuitively (with figures and numerical examples, and without undefined terms) why naive approaches fail and how each obstacle is overcome.
+  \item \textbf{Section~\ref{sec:assembly}} states two purely two-dimensional grid theorems (Theorems~\ref{thm:planar1} and~\ref{thm:planar2}) and uses them as black-box building blocks to give the complete proof of Theorem~\ref{thm:main}, Corollary~\ref{cor:conjecture14}, and a polynomial path-length bound.
+  \item \textbf{Sections~\ref{sec:planar1} and~\ref{sec:planar2}} prove Theorems~\ref{thm:planar1} and~\ref{thm:planar2}, respectively. Each of these two sections re-introduces its own 2D definitions from scratch so that \textbf{it can be read completely on its own} without reading Sections~\ref{sec:intro}--\ref{sec:assembly}.
+  \item \textbf{Section~\ref{sec:examples-obstructions}} traces our constructive algorithm by hand on concrete tables (including a $2$-move solution to Example~\ref{ex:stuck}), proves sharpness of $-1$, and establishes a $5 \times 5 \times 5$ parity obstruction showing that no single intermediate table suffices in general.
+  \item \textbf{Section~\ref{sec:lean}} describes our axiom-clean formalization of the algorithm and theorem in Lean~4.
+\end{itemize}
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners=2mm,align=center,font=\small,inner sep=5pt,line width=0.7pt},
+  arr/.style={-{Stealth[length=2.4mm]},thick,black!75}
+]
+  \node[box,fill=blue!6,draw=blue!55!black,minimum width=14.4cm] (s1) at (0,3.25)
+    {\textbf{Section~\ref{sec:intro} \ Setup \& Main Theorem:} Definitions, stuck $3\times 3\times 2$ pair, Theorem~\ref{thm:main}};
+  \node[box,fill=orange!8,draw=orange!65!black,minimum width=14.4cm] (s2) at (0,2.15)
+    {\textbf{Section~\ref{sec:ideas} \ Top-Down Design (3 Ideas):} Why naive rounding fails \& intuitive blueprint};
+  \node[box,fill=blue!6,draw=blue!55!black,minimum width=14.4cm] (s3) at (0,1.05)
+    {\textbf{Section~\ref{sec:assembly} \ Assembly Proof:} Complete proof of Theorem~\ref{thm:main} from the two 2D theorems below};
+  \node[box,fill=green!7,draw=green!45!black,minimum width=6.95cm] (s4) at (-3.72,-0.38)
+    {\textbf{Section~\ref{sec:planar1} [Standalone 2D Module I]}\\Planar Grid Theorem I (Theorem~\ref{thm:planar1})\\Zero-line-sum rounding of a fractional grid};
+  \node[box,fill=green!7,draw=green!45!black,minimum width=6.95cm] (s5) at (3.72,-0.38)
+    {\textbf{Section~\ref{sec:planar2} [Standalone 2D Module II]}\\Planar Grid Theorem II (Theorem~\ref{thm:planar2})\\$-1$-safe transfer between two integer grids};
+  \node[box,fill=black!4,draw=black!50,minimum width=14.4cm] (s6) at (0,-1.8)
+    {\textbf{Section~\ref{sec:examples-obstructions} \ Worked Examples \& $5\times 5\times 5$ Obstruction} \quad/\quad \textbf{Section~\ref{sec:lean} \ Lean~4 Verification}};
+
+  \draw[arr] (s1) -- (s2);
+  \draw[arr] (s2) -- (s3);
+  \draw[arr] (s4.north) -- (s4.north |- s3.south);
+  \draw[arr] (s5.north) -- (s5.north |- s3.south);
+  \draw[arr] (s3.south) -- (s6.north);
+\end{tikzpicture}
+\caption{Architecture of the paper. The main narrative flows top-down from Section~\ref{sec:intro} to Section~\ref{sec:assembly}, while the two non-trivial 2D ingredients (Sections~\ref{sec:planar1} and~\ref{sec:planar2}, shaded green) are completely self-contained and can each be read independently.}
+\label{fig:roadmap}
+\end{figure}
+
+% =============================================================================
+\section{Top-Down Proof Design and the Three Core Ideas}\label{sec:ideas}
+% =============================================================================
+
+Prior proofs for $3 \times 3 \times K$~\cite{Lee2018} and $3 \times 4 \times K$~\cite{YoshidaBarnhill2024} inspected a finite catalog of indispensable Markov basis moves and decomposed each move by hand. Because no finite catalog exists as $I, J, K$ grow~\cite{DeLoeraOnn2006}, a general proof must construct a path directly from $X$ and $Y$ without enumerating Markov bases. Let us design such a construction from the top down.
+
+\subsection{Starting Point: The Fractional Straight-Line Guide $W_t$}
+
+Temporarily drop the requirement that table entries be integers. For every real number $t$ with $0 \le t \le 1$ (think of $t$ as ``time'' running from $t = 0$ to $t = 1$), define the \textbf{ideal fractional table $W_t$} at each cell $(i, j, k)$ by mixing $X(i, j, k)$ and $Y(i, j, k)$ in the ratio $(1 - t) : t$:
+\begin{equation}\label{eq:ideal-table}
+  W_t(i, j, k) \;:=\; (1 - t)\,X(i, j, k) + t\,Y(i, j, k).
+\end{equation}
+This table $W_t$ automatically enjoys three ideal properties:
+\begin{itemize}[nosep]
+  \item \textbf{Endpoints:} $W_0(i, j, k) = X(i, j, k)$ at $t = 0$, and $W_1(i, j, k) = Y(i, j, k)$ at $t = 1$.
+  \item \textbf{Nonnegativity:} Since $1 - t \ge 0$, $t \ge 0$, $X(i, j, k) \ge 0$, and $Y(i, j, k) \ge 0$, every cell satisfies $W_t(i, j, k) \ge 0$ at every time $t \in [0, 1]$.
+  \item \textbf{Exact two-way sums:} Every row sum, column sum, and vertical sum of $W_t$ equals that of $X$ (and $Y$); for instance,
+  \[
+    \sum_{j=1}^{J} W_t(i, j, k) = (1 - t) \sum_{j=1}^{J} X(i, j, k) + t \sum_{j=1}^{J} Y(i, j, k)
+    = \bigl((1 - t) + t\bigr) \sum_{j=1}^{J} X(i, j, k) = \sum_{j=1}^{J} X(i, j, k).
+  \]
+\end{itemize}
+The only defect is that for intermediate times such as $t = \frac{1}{3}$, entries $W_t(i, j, k)$ are generally fractions rather than integers. This suggests a two-stage top-down blueprint (Figure~\ref{fig:blueprint}):
+
+\begin{ideabox}{Top-Down Blueprint}
+Use the nonnegative fractional path $W_t$ ($0 \le t \le 1$) as a continuous guide:
+\begin{enumerate}[label=\textbf{Stage~\arabic*:},leftmargin=*,nosep]
+  \item Choose finitely many times $0 = t_0 < t_1 < \dots < t_M = 1$ and construct near each $W_{t_s}$ an \textbf{integer waypoint table} sharing the two-way sums of $X$. Since $W_{t_s}(i, j, k) \ge 0$, keeping the rounding error small keeps every cell of the waypoint at least $-1$.
+  \item Connect each waypoint to the next by a sequence of individual $2 \times 2 \times 2$ basic moves while preserving the cellwise lower bound $\ge -1$ after every single move.
+\end{enumerate}
+\end{ideabox}
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[scale=0.95]
+  \fill[blue!5,rounded corners=5mm] (-0.5,-0.65) -- (9.5,1.15) -- (9.5,2.9) -- (-0.5,1.1) -- cycle;
+  \draw[blue!40!black,dashed] (-0.5,-0.65) -- (9.5,1.15) -- (9.5,2.9) -- (-0.5,1.1) -- cycle;
+  \node[blue!45!black,font=\footnotesize] at (4.5,3.15) {Region of integer tables with all cells $\ge -1$ and identical two-way sums};
+
+  \draw[black!60,thick,dotted] (0.2,0.15) -- (8.8,1.95);
+  \node[black!65,font=\footnotesize] at (5.3,-0.62) {Dotted guide: fractional tables $W_t$ (all cells $\ge 0$)};
+
+  \coordinate (p0) at (0.2,0.15);
+  \coordinate (p1) at (2.35,0.68);
+  \coordinate (p2) at (4.5,0.82);
+  \coordinate (p3) at (6.65,1.65);
+  \coordinate (p4) at (8.8,1.95);
+
+  \draw[orange!85!black,thick]
+    (p0) -- (0.9,0.45) -- (1.6,0.25) -- (p1)
+    -- (3.1,0.98) -- (3.8,0.62) -- (p2)
+    -- (5.1,1.3) -- (5.65,0.48) -- (6.15,1.35) -- (p3)
+    -- (7.4,1.5) -- (8.1,1.98) -- (p4);
+
+  \foreach \p in {p0,p1,p2,p3,p4} {
+    \fill[blue!70!black] (\p) circle (2.4pt);
+  }
+  \node[left,font=\small] at (p0) {$X$};
+  \node[right,font=\small] at (p4) {$Y$};
+  \node[above,font=\footnotesize,blue!70!black] at (p1) {Integer waypoint};
+  \node[right,font=\footnotesize,orange!80!black,align=left] at (9.55,1.55) {Step-by-step path of\\$2\times 2\times 2$ basic moves};
+\end{tikzpicture}
+\caption{Geometric picture of the top-down blueprint. Integer waypoints (blue dots) track the nonnegative fractional segment $W_t$ (dotted line) and are linked by individual basic moves (orange polyline) without ever leaving the $\ge -1$ region.}
+\label{fig:blueprint}
+\end{figure}
+
+Making this blueprint work requires overcoming \textbf{three obstacles}, addressed by \textbf{Ideas~1, 2, and~3} below.
+
+\subsection{Idea 1: Round Cumulative Layer Differences Rather Than Individual Cells}
+
+First let us fix standard terminology for rounding a real number $x \in \R$ to a nearby integer:
+\begin{itemize}[nosep]
+  \item the \textbf{floor} $\floor{x}$ is the greatest integer less than or equal to $x$;
+  \item the \textbf{ceiling} $\ceil{x}$ is the least integer greater than or equal to $x$.
+\end{itemize}
+For example, $\floor{1.4} = 1$, $\ceil{1.4} = 2$, $\floor{-0.4} = -1$, $\ceil{-0.4} = 0$, and for an integer $x = 2$, $\floor{2} = \ceil{2} = 2$. In every case, any integer $q$ satisfying $\floor{x} \le q \le \ceil{x}$ differs from $x$ by strictly less than $1$ (that is, $-1 < q - x < 1$). Choosing an integer $q$ with $\floor{x} \le q \le \ceil{x}$ will be called \textbf{unit-rounding} $x$.
+
+\paragraph{Why naive layer-by-layer rounding fails.}
+Suppose we try to unit-round each cell $W_t(i, j, k)$ directly to an integer $Z(i, j, k)$. Two problems immediately arise:
 \begin{enumerate}[nosep]
-  \item \emph{Zero-sum rounding of cumulative layer differences (Section~\ref{sec:rounding}).} Writing $D_k = Y_k - X_k$ for the $k$-th horizontal slice, we form the prefix sums $P_\ell = \sum_{k=1}^\ell D_k$ ($0 \le \ell \le K$). At any interpolation time $t \in [0, 1]$, each $t P_\ell$ has zero row and column sums and can be rounded to a zero-line-sum integer matrix $Q_\ell$ within strict $L_\infty$ distance $1$. Reconstructing $Z_k = X_k + Q_k - Q_{k-1}$ causes interior rounding errors to telescope across any contiguous block of layers $[a, b]$, leaving only two boundary errors of magnitude strictly less than $1$ added to a nonnegative convex combination of $X$ and $Y$. Every contiguous layer sum therefore exceeds $-2$, hence is at least $-1$. In particular, \emph{both} every single layer $Z_k \ge -1$ \emph{and} every adjacent pair sum $Z_k + Z_{k+1} \ge -1$ hold simultaneously.
-  \item \emph{Midpoint transitions across threshold times (Section~\ref{sec:path}).} Discretizing $t \in [0, 1]$ so that no entry of $t P_\ell$ crosses an integer inside an open grid interval ensures that consecutive rounded states $Q^{(s)}$ and $Q^{(s+1)}$ are both valid roundings at the common interval midpoint $t^*$. Updating one internal boundary $Q_\ell$ at a time along sign-consistent simple alternating cycles preserves the midpoint rounding box after every cycle.
-  \item \emph{Safe chord splitting of long cycles (Section~\ref{sec:path}).} An alternating simple cycle of length $2m \ge 6$ between two adjacent layers $(A, B)$ cannot be executed in a single basic move, and splitting it across a chord $e$ temporarily modifies $(A_e, B_e)$ by $\mp 1$. Crucially, because $A_e + B_e \ge -1$, at least one of the two integers $A_e, B_e$ is $\ge 0$. Executing first whichever shorter cycle decrements a nonnegative chord cell keeps all intermediate cells $\ge -1$ at every individual basic move.
+  \item \emph{Two-way sums break:} Rounding entries independently in all $K$ layers destroys row sums, column sums, and vertical sums simultaneously.
+  \item \emph{Errors accumulate across adjacent layers:} As we will see in Idea~3, decomposing transitions into basic moves requires not only $Z(i, j, k) \ge -1$ on every single layer, but also $Z(i, j, k) + Z(i, j, k+1) \ge -1$ on \emph{every adjacent pair of layers}. If layer $k$ and layer $k+1$ are rounded separately, each can fall $0.9$ below its ideal value, letting their sum fall $1.8$ below $0$ and hit $-2$!
 \end{enumerate}
 
-In Section~\ref{sec:obstructions} we complement Theorem~\ref{thm:main} with two structural results: sharpness of the $-1$ threshold already for $2 \times 3 \times 3$ tables (Proposition~\ref{prop:sharp}), and an explicit $5 \times 5 \times 5$ fiber demonstrating via an odd $9$-cycle parity obstruction that no single signed midpoint table $Z \ge -1$ need lie within unit cellwise layer-transfer distance of both endpoints (Proposition~\ref{prop:no-midpoint}). Finally, Section~\ref{sec:lean} describes our complete machine-checked formalization of Theorem~\ref{thm:main}, Corollary~\ref{cor:conjecture14}, and the executable path generator in Lean~4.
-
-\section{Preliminaries and Basic Moves}\label{sec:prelim}
-
-For $n \in \N = \{0, 1, 2, \dots\}$, write $[n] := \{1, \dots, n\}$ (with $[0] = \emptyset$). A three-way integer table of size $I \times J \times K$ is an array $Z = (Z_{ijk})_{(i,j,k) \in [I] \times [J] \times [K]} \in \Z^{I \times J \times K}$. We assume throughout that no structural zeros are imposed: every cell $(i, j, k)$ is permitted to vary over integers subject to the margin and lower-bound constraints below.
-
-Let $A$ denote the design matrix of the no-three-way interaction model on $[I] \times [J] \times [K]$, mapping a table $Z$ to its three families of two-way margins:
+\paragraph{The 1D cumulative-sum trick.}
+There is a classic way to prevent rounding errors from ever accumulating across consecutive entries. Consider five fractional numbers:
 \[
-  Z_{+jk} := \sum_{i=1}^I Z_{ijk} \quad (j \in [J],\, k \in [K]), \qquad
-  Z_{i+k} := \sum_{j=1}^J Z_{ijk} \quad (i \in [I],\, k \in [K]),
+  0.4,\quad 0.4,\quad 0.4,\quad 0.4,\quad 0.4 \qquad (\text{total sum} = 2.0).
 \]
-and
-\[
-  Z_{ij+} := \sum_{k=1}^K Z_{ijk} \quad (i \in [I],\, j \in [J]).
-\]
-(One-way margins and the grand total are linear combinations of two-way margins, so adjoining them to $A$ does not alter the kernel or fibers.) Given an observed nonnegative table $X \in \Z_{\ge 0}^{I \times J \times K}$ with margin vector $b = AX$, the nonnegative fiber and the $-1$-relaxed fiber are respectively
-\[
-  \F_{A,b} := \{Z \in \Z_{\ge 0}^{I \times J \times K} : AZ = b\}, \qquad
-  \Fbar_{A,b} := \{Z \in \Z^{I \times J \times K} : AZ = b \text{ and } Z_{ijk} \ge -1 \;\forall (i,j,k)\}.
-\]
-Notice that $\F_{A,b} \subseteq \Fbar_{A,b}$, and two tables $X, Y \in \Z_{\ge 0}^{I \times J \times K}$ belong to a common fiber $\F_{A,b}$ if and only if they satisfy~\eqref{eq:margins}.
+Rounding each entry down gives $0, 0, 0, 0, 0$, losing the entire sum $2.0$. Instead, form the \emph{prefix (cumulative) sums from the left} first, unit-round those cumulative sums, and take consecutive differences to recover five integers (Figure~\ref{fig:1dcum}):
+\begin{itemize}[nosep]
+  \item Exact cumulative sums (starting from $0$): $0,\ 0.4,\ 0.8,\ 1.2,\ 1.6,\ 2.0$.
+  \item Unit-rounded cumulative sums: $0,\ 0,\ 1,\ 1,\ 2,\ 2$ (each within error $< 1$).
+  \item Consecutive differences (current minus previous): $0 - 0 = 0$, $1 - 0 = 1$, $1 - 1 = 0$, $2 - 1 = 1$, $2 - 2 = 0$.
+\end{itemize}
+Not only do the recovered integers $0, 1, 0, 1, 0$ sum to $2$ exactly, but \emph{over any contiguous block of entries}, all interior cumulative values cancel out, leaving only ``(right-endpoint error) $-$ (left-endpoint error)''---at most two errors of magnitude $< 1$, no matter how many consecutive entries are summed!
 
-\begin{definition}[Basic move]\label{def:basic-move}
-For $n \in \N$ and distinct indices $u, v \in [n]$ ($u \neq v$), define the \emph{pulse vector} $\delta_{u,v} \in \{-1, 0, +1\}^n$ by
-\[
-  \delta_{u,v}(r) := \1_{r = u} - \1_{r = v} =
-  \begin{cases}
-    +1 & \text{if } r = u,\\
-    -1 & \text{if } r = v,\\
-    0  & \text{otherwise.}
-  \end{cases}
-\]
-Given distinct pairs $i \neq i'$ in $[I]$, $j \neq j'$ in $[J]$, and $k \neq k'$ in $[K]$, the \emph{$2 \times 2 \times 2$ basic move} $M(i, i'; j, j'; k, k') \in \{-1, 0, +1\}^{I \times J \times K}$ is the outer product
-\[
-  M(i, i'; j, j'; k, k')_{rcl} := \delta_{i,i'}(r)\,\delta_{j,j'}(c)\,\delta_{k,k'}(l).
-\]
-We denote by $\B_{I,J,K}$ the set of all basic moves of size $I \times J \times K$.
-\end{definition}
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[xscale=1.45,yscale=1.1]
+  \draw[-{Stealth}] (0,0) -- (5.5,0) node[right,font=\small] {Prefix index $\ell$};
+  \draw[-{Stealth}] (0,0) -- (0,2.35) node[above,font=\small] {Cumulative sum};
+  \foreach \x in {0,1,2,3,4,5} {
+    \draw (\x,0.06) -- (\x,-0.06) node[below,font=\footnotesize] {$\x$};
+  }
+  \foreach \y in {1,2} {
+    \draw (0.06,\y) -- (-0.06,\y) node[left,font=\footnotesize] {$\y$};
+    \draw[black!12] (0,\y) -- (5.2,\y);
+  }
+  \draw[blue!70!black,thick] (0,0)--(1,0.4)--(2,0.8)--(3,1.2)--(4,1.6)--(5,2.0);
+  \foreach \x/\y in {0/0,1/0.4,2/0.8,3/1.2,4/1.6,5/2.0} {
+    \fill[blue!70!black] (\x,\y) circle (1.7pt);
+  }
+  \draw[red!75!black,thick,dashed] (0,0)--(1,0)--(2,1)--(3,1)--(4,2)--(5,2);
+  \foreach \x/\y in {0/0,1/0,2/1,3/1,4/2,5/2} {
+    \fill[red!75!black] (\x,\y) circle (2.0pt);
+  }
+  \node[right,font=\footnotesize,blue!70!black] at (5.55,1.8) {Blue: exact prefix sums};
+  \node[right,font=\footnotesize,red!75!black] at (5.55,1.25) {Red: unit-rounded integers};
+\end{tikzpicture}
+\caption{Rounding cumulative sums and taking consecutive differences causes interior rounding errors to telescope, so any contiguous block sum incurs at most two boundary errors (total error $< 2$).}
+\label{fig:1dcum}
+\end{figure}
 
-Explicitly, $M(i, i'; j, j'; k, k')$ equals $+1$ at $(i,j,k)$, $(i,j',k')$, $(i',j',k)$, and $(i',j,k')$, equals $-1$ at $(i,j',k)$, $(i,j,k')$, $(i',j,k)$, and $(i',j',k')$, and vanishes on all remaining $IJK - 8$ cells, agreeing verbatim with~\cite[Definition~4]{YoshidaBarnhill2024}. Since $\delta_{i',i} = -\delta_{i,i'}$, we have $-M(i, i'; j, j'; k, k') = M(i', i; j, j'; k, k')$, so $\B_{I,J,K} = -\B_{I,J,K}$ is closed under negation.
-
-\begin{lemma}[Margin conservation]\label{lem:margins}
-Every basic move $M \in \B_{I,J,K}$ satisfies $AM = 0$; that is, $M_{+cl} = 0$, $M_{r+l} = 0$, and $M_{rc+} = 0$ for all $r, c, l$.
-\end{lemma}
-\begin{proof}
-For any distinct $u \neq v$ in $[n]$, $\sum_{r=1}^n \delta_{u,v}(r) = 1 - 1 = 0$. Factoring out the remaining two pulse factors along each axis immediately gives all three identities.
-\end{proof}
-
-\begin{definition}[$-1$-safe path]\label{def:safe-path}
-A table $Z \in \Z^{I \times J \times K}$ is \emph{$-1$-safe} if $Z_{ijk} \ge -1$ for all $(i, j, k) \in [I] \times [J] \times [K]$. A \emph{$-1$-safe basic-move path} from $X$ to $Y$ is a sequence of moves $M^{(1)}, \dots, M^{(L)} \in \B_{I,J,K}$ ($L \ge 0$) such that the trajectory $Z^{(0)} := X$, $Z^{(t)} := Z^{(t-1)} + M^{(t)}$ ($1 \le t \le L$) satisfies $Z^{(L)} = Y$ and $Z^{(t)}$ is $-1$-safe for every $t \in \{0, 1, \dots, L\}$.
-\end{definition}
-
-By Lemma~\ref{lem:margins}, if $X \in \F_{A,b}$ and $Z^{(0)}, \dots, Z^{(L)}$ is a $-1$-safe basic-move path, then $Z^{(t)} \in \Fbar_{A,b}$ for every $0 \le t \le L$. Note also the degenerate dimensions: if $\min(I, J, K) \le 1$, say $I \le 1$, then equality of the $JK$-margins forces $X_{1jk} = X_{+jk} = Y_{+jk} = Y_{1jk}$ (or vacuous equality when an axis has length $0$), so $X = Y$ and the empty path ($L = 0$) is a valid $-1$-safe path.
-
-\section{Zero-Sum Rounding of Cumulative Layer Differences}\label{sec:rounding}
-
-Fix $X, Y \in \Z_{\ge 0}^{I \times J \times K}$ satisfying~\eqref{eq:margins}. Write $X_k, Y_k \in \Z_{\ge 0}^{I \times J}$ for the $k$-th layer ($k \in [K]$), and call a matrix $M \in \R^{I \times J}$ \emph{balanced} if all of its row sums and column sums vanish:
-\[
-  \sum_{j=1}^J M_{ij} = 0 \quad (\forall i \in [I]) \qquad \text{and} \qquad
-  \sum_{i=1}^I M_{ij} = 0 \quad (\forall j \in [J]).
-\]
-Set $D_k := Y_k - X_k \in \Z^{I \times J}$ for $k \in [K]$, and define the $K + 1$ cumulative layer-difference matrices $P_0, P_1, \dots, P_K \in \Z^{I \times J}$ at the layer boundaries by
-\begin{equation}\label{eq:cumulative}
-  P_0 := 0, \qquad P_\ell := \sum_{k=1}^\ell D_k \quad (\ell = 1, \dots, K).
+\paragraph{Applying the cumulative trick across layers $k = 1, \dots, K$.}
+Place $K + 1$ horizontal \textbf{cuts} (or layer boundaries), numbered $\ell = 0, 1, \dots, K$, between the $K$ stacked layers: cut~$0$ lies above layer~$1$, cut~$\ell$ separates layer~$\ell$ from layer~$\ell + 1$, and cut~$K$ lies below layer~$K$ (Figure~\ref{fig:cuts-3d}). For each cut $\ell \in \{0, 1, \dots, K\}$ and each position $(i, j) \in \{1, \dots, I\} \times \{1, \dots, J\}$, define the \textbf{cumulative layer difference}
+\begin{equation}\label{eq:P-idea}
+  P_\ell(i, j) \;:=\; \sum_{k=1}^{\ell} \bigl(Y(i, j, k) - X(i, j, k)\bigr).
 \end{equation}
+\begin{itemize}[nosep]
+  \item At $\ell = 0$, the empty sum gives $P_0(i, j) = 0$ for all $(i, j)$.
+  \item At $\ell = K$, equality of vertical sums~(C) gives $P_K(i, j) = \sum_{k=1}^{K} Y(i, j, k) - \sum_{k=1}^{K} X(i, j, k) = 0$ for all $(i, j)$.
+  \item For every cut $\ell$, equality of row sums~(A) and column sums~(B) between $X$ and $Y$ implies that every row sum and every column sum of the $I \times J$ grid $P_\ell$ is $0$: $\sum_{j=1}^{J} P_\ell(i, j) = 0$ and $\sum_{i=1}^{I} P_\ell(i, j) = 0$.
+\end{itemize}
 
-\begin{lemma}\label{lem:cumulative-balanced}
-For every $\ell \in \{0, 1, \dots, K\}$, the matrix $P_\ell$ is balanced, and $P_0 = P_K = 0$.
-\end{lemma}
-\begin{proof}
-By~\eqref{eq:margins}, each $D_k = Y_k - X_k$ has row sums $Y_{i+k} - X_{i+k} = 0$ and column sums $Y_{+jk} - X_{+jk} = 0$, so every prefix sum $P_\ell$ is balanced. At $\ell = K$, $(P_K)_{ij} = \sum_{k=1}^K (Y_{ijk} - X_{ijk}) = Y_{ij+} - X_{ij+} = 0$.
-\end{proof}
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[scale=0.95]
+  \draw[blue!65!black,very thick,dashed] (-0.35,0) -- (2.5,0) node[right,font=\small] {Cut $0$};
+  \fill[black!4] (0,0) rectangle (2.2,-0.68);
+  \draw[thick] (0,0) rectangle (2.2,-0.68);
+  \node[font=\small] at (1.1,-0.34) {Layer $1$};
 
-To keep all arithmetic exact over $\Z$ (anticipating both our algorithm and our Lean formalization), we express rational interpolation times $t = n / d$ via integers $0 \le n \le d$ with $d > 0$. An integer $q \in \Z$ is a \emph{strict unit rounding} of $\frac{n}{d} p$ ($p \in \Z$) if
-\begin{equation}\label{eq:rounded}
-  \Bigl|q - \frac{n}{d} p\Bigr| < 1 \qquad \Longleftrightarrow \qquad -d < d q - n p < d.
+  \draw[blue!65!black,very thick,dashed] (-0.35,-0.68) -- (2.5,-0.68) node[right,font=\small] {Cut $1$};
+  \fill[orange!12] (0,-0.68) rectangle (2.2,-1.36);
+  \draw[thick] (0,-0.68) rectangle (2.2,-1.36);
+  \node[font=\small] at (1.1,-1.02) {Layer $2$};
+
+  \draw[blue!65!black,very thick,dashed] (-0.35,-1.36) -- (2.5,-1.36) node[right,font=\small] {Cut $2$};
+  \fill[black!4] (0,-1.36) rectangle (2.2,-2.04);
+  \draw[thick] (0,-1.36) rectangle (2.2,-2.04);
+  \node[font=\small] at (1.1,-1.70) {Layer $3$};
+
+  \draw[blue!65!black,very thick,dashed] (-0.35,-2.04) -- (2.5,-2.04) node[right,font=\small] {Cut $3$};
+
+  \draw[decorate,decoration={brace,amplitude=5pt,mirror},thick,orange!80!black]
+    (-0.48,0) -- (-0.48,-1.36) node[midway,left=6pt,font=\footnotesize,align=right] {Above Cut $2$\\(Layers $1$ \& $2$)};
+
+  \node[align=left,font=\small,text width=8.2cm] at (8.7,-1.02) {
+    At time $t$, the cumulative change of $W_t$ from $X$ above Cut~$\ell$ is $t\,P_\ell(i, j)$ (with $P_0(i,j)=P_3(i,j)=0$).\\[4pt]
+    Unit-round each $t\,P_\ell$ to a zero-line-sum integer grid $Q_\ell$, and reconstruct layer $k$ by consecutive differences:\\[2pt]
+    $Z(i, j, k) = X(i, j, k) + Q_k(i, j) - Q_{k-1}(i, j)$.
+  };
+\end{tikzpicture}
+\caption{The $K + 1$ horizontal cuts for $K = 3$. Rounding cumulative layer differences $t\,P_\ell(i, j)$ to zero-line-sum integer grids $Q_\ell(i, j)$ and taking differences $Q_k - Q_{k-1}$ controls all contiguous layer sums simultaneously.}
+\label{fig:cuts-3d}
+\end{figure}
+
+At time $t \in [0, 1]$, the ideal cumulative change above cut~$\ell$ is $\sum_{k=1}^{\ell} (W_t(i, j, k) - X(i, j, k)) = t\,P_\ell(i, j)$. Suppose that for each cut $\ell \in \{0, 1, \dots, K\}$ we unit-round the fractional $I \times J$ grid $t\,P_\ell$ to an integer $I \times J$ grid $Q_\ell$ \emph{while preserving zero row and column sums}:
+\[
+  \floor{t\,P_\ell(i, j)} \le Q_\ell(i, j) \le \ceil{t\,P_\ell(i, j)}, \qquad
+  \sum_{j=1}^{J} Q_\ell(i, j) = 0, \qquad
+  \sum_{i=1}^{I} Q_\ell(i, j) = 0
+\]
+(that such an integer grid $Q_\ell$ \emph{always exists} is \textbf{Planar Grid Theorem~I}, proved independently in Section~\ref{sec:planar1}; note also $Q_0(i, j) = Q_K(i, j) = 0$ automatically since $P_0 = P_K = 0$). Reconstruct a three-way integer table $Z$ by setting
+\begin{equation}\label{eq:Z-idea}
+  Z(i, j, k) \;:=\; X(i, j, k) + Q_k(i, j) - Q_{k-1}(i, j) \qquad (1 \le k \le K).
 \end{equation}
-Notice that when $\frac{n}{d} p \in \Z$, the strict inequality~\eqref{eq:rounded} uniquely forces $q = \frac{n}{d} p$; when $\frac{n}{d} p \notin \Z$, it permits precisely $q \in \{\lfloor \frac{n}{d} p \rfloor, \lceil \frac{n}{d} p \rceil\}$.
+Two remarkable properties hold at once:
+\begin{enumerate}[nosep]
+  \item \textbf{All three two-way sums match $X$:} Because $Q_k$ and $Q_{k-1}$ have zero row and column sums, $Z$ has the same row and column sums as $X$ in every layer~$k$; summing~\eqref{eq:Z-idea} over $k = 1, \dots, K$ cancels $+Q_1 - Q_1, \dots, +Q_{K-1} - Q_{K-1}$ and leaves $\sum_{k=1}^{K} X(i, j, k) + Q_K(i, j) - Q_0(i, j) = \sum_{k=1}^{K} X(i, j, k)$.
+  \item \textbf{Every single layer \emph{and} every adjacent pair of layers is at least $-1$:} Summing~\eqref{eq:Z-idea} over any contiguous block of layers $k = a, a+1, \dots, b$ ($1 \le a \le b \le K$) telescopes the interior cuts:
+  \[
+    \sum_{k=a}^{b} Z(i, j, k)
+    \;=\; \underbrace{\sum_{k=a}^{b} W_t(i, j, k)}_{\ge\, 0}
+          \;+\; \underbrace{\bigl(Q_b(i, j) - t\,P_b(i, j)\bigr)}_{>\, -1}
+          \;-\; \underbrace{\bigl(Q_{a-1}(i, j) - t\,P_{a-1}(i, j)\bigr)}_{<\, 1}
+    \;>\; -2.
+  \]
+  Because the left-hand side $\sum_{k=a}^{b} Z(i, j, k)$ is an \emph{integer} strictly greater than $-2$, it must be $\ge -1$! Taking $b = a$ gives $Z(i, j, k) \ge -1$, and taking $b = a + 1$ simultaneously gives $Z(i, j, k) + Z(i, j, k+1) \ge -1$.
+\end{enumerate}
 
-\begin{proposition}[Balanced matrix rounding]\label{prop:matrix-rounding}
-Let $P \in \Z^{I \times J}$ be balanced, and let $n, d \in \Z$ with $d > 0$. There exists a balanced integer matrix $Q \in \Z^{I \times J}$ such that $-d < d Q_{ij} - n P_{ij} < d$ for all $(i, j) \in [I] \times [J]$. Moreover:
+\subsection{Idea 2: Partition Time at Integer Crossings and Update One Cut at Midpoints}
+
+Which times $0 = t_0 < t_1 < \dots < t_M = 1$ should we pick for our waypoints? If we jumped straight from $t = 0$ to $t = 1$, a position with $P_\ell(i, j) = 3$ would jump from $Q_\ell(i, j) = 0$ to $Q_\ell(i, j) = 3$ in one leap.
+
+Instead, collect \textbf{every rational time $t \in [0, 1]$ at which $t\,P_\ell(i, j)$ hits an integer} for some cut $\ell$ and some position $(i, j)$, and sort them as $0 = t_0 < t_1 < \dots < t_M = 1$. For instance, if $P_\ell(i, j) = 3$, then $3t$ hits $0, 1, 2, 3$ at $t = 0, \frac{1}{3}, \frac{2}{3}, 1$ (Figure~\ref{fig:midpoint-band}).
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[xscale=4.6,yscale=0.9]
+  \draw[-{Stealth}] (0,0) -- (1.13,0) node[right,font=\small] {Time $t$};
+  \draw[-{Stealth}] (0,0) -- (0,3.4) node[above,font=\small] {Value of $t\,P_\ell(i, j)$ ($P_\ell(i,j)=3$)};
+  \foreach \y in {0,1,2,3} {
+    \draw[black!18] (0,\y) -- (1.03,\y);
+    \node[left,font=\footnotesize] at (0,\y) {$\y$};
+  }
+  \foreach \x/\lbl in {0/{t=0},0.3333/{t=\frac{1}{3}},0.6667/{t=\frac{2}{3}},1/{t=1}} {
+    \draw[black!35,dashed] (\x,0) -- (\x,3.05);
+    \node[below,font=\footnotesize] at (\x,-0.04) {$\lbl$};
+  }
+  \fill[orange!16] (0.3333,1) rectangle (0.6667,2);
+  \draw[blue!75!black,very thick] (0,0) -- (1,3);
+
+  \draw[orange!85!black,thick,<->] (0.5,1.02) -- (0.5,1.98);
+  \fill[orange!85!black] (0.5,1.5) circle (1.4pt);
+  \fill[blue!75!black] (0.3333,1) circle (1.4pt);
+  \fill[blue!75!black] (0.6667,2) circle (1.4pt);
+
+  \node[align=left,font=\footnotesize,orange!65!black,text width=6.6cm] at (1.92,1.55) {
+    On the open interval $\frac{1}{3} < t < \frac{2}{3}$, no integer line is crossed!\\[3pt]
+    Hence the unit-rounding interval $[1, 2]$ at the midpoint $t^* = \frac{1}{2}$ (where $t^* P_\ell = 1.5$) contains \textbf{both} the left value $1$ at $t = \frac{1}{3}$ \textbf{and} the right value $2$ at $t = \frac{2}{3}$.
+  };
+\end{tikzpicture}
+\caption{Partitioning $[0, 1]$ at all integer-crossing times ensures that on every open interval $(t_s, t_{s+1})$, consecutive waypoint roundings $Q^{(s)}_\ell(i, j)$ and $Q^{(s+1)}_\ell(i, j)$ both belong to the common midpoint interval $[\floor{t^* P_\ell(i, j)}, \ceil{t^* P_\ell(i, j)}]$ of width at most~$1$.}
+\label{fig:midpoint-band}
+\end{figure}
+
+As Figure~\ref{fig:midpoint-band} illustrates, on each open subinterval $t_s < t < t_{s+1}$, \emph{no} line $t\,P_\ell(i, j)$ crosses an integer. Consequently, at the \textbf{midpoint} $t^* = \frac{1}{2}(t_s + t_{s+1})$, both the left rounding $Q^{(s)}_\ell(i, j)$ chosen at $t_s$ and the right rounding $Q^{(s+1)}_\ell(i, j)$ chosen at $t_{s+1}$ lie inside the \emph{same} midpoint unit-rounding interval $[\floor{t^* P_\ell(i, j)}, \ceil{t^* P_\ell(i, j)}]$ of width $\le 1$.
+
+This makes transitioning from the waypoint at $t_s$ to the waypoint at $t_{s+1}$ remarkably clean:
+\begin{itemize}[nosep]
+  \item Replace the rounded grids \textbf{one internal cut at a time}, $\ell = 1, 2, \dots, K-1$, swapping $Q^{(s)}_\ell$ for $Q^{(s+1)}_\ell$ (cuts $0$ and $K$ are identically $0$ throughout).
+  \item Every hybrid tuple $(Q^{(s+1)}_0, \dots, Q^{(s+1)}_{\ell-1}, Q^{(s)}_\ell, \dots, Q^{(s)}_K)$ is still a valid unit-rounding at the common midpoint $t^*$, so Idea~1 guarantees that before and after each single-cut update, all cells and all adjacent layer sums remain $\ge -1$.
+  \item By~\eqref{eq:Z-idea}, changing cut~$\ell$ by $\Delta(i, j) := Q^{(s+1)}_\ell(i, j) - Q^{(s)}_\ell(i, j)$ modifies \textbf{only two adjacent layers}: layer~$\ell$ changes by $+\Delta(i, j)$ and layer~$\ell + 1$ changes by $-\Delta(i, j)$. Moreover, because $Q^{(s)}_\ell(i, j)$ and $Q^{(s+1)}_\ell(i, j)$ are two integers in the same interval of width $\le 1$, every entry $\Delta(i, j)$ lies in $\{-1, 0, +1\}$.
+\end{itemize}
+
+\subsection{Idea 3: Split Alternating Cycles Across a Detour Cell Using Adjacent Layer Sums}
+
+Everything has now reduced to a two-layer problem between two adjacent layers---call the upper layer $A(i, j)$ and the lower layer $B(i, j)$---where we wish to apply $(A(i, j), B(i, j)) \mapsto (A(i, j) + \Delta(i, j),\, B(i, j) - \Delta(i, j))$ for a grid $\Delta(i, j) \in \{-1, 0, +1\}$ whose row sums and column sums are all~$0$ (\textbf{Planar Grid Theorem~II}, proved independently in Section~\ref{sec:planar2}).
+
+Because every row and every column of $\Delta$ has as many $+1$'s as $-1$'s, walking alternately along columns ($+1 \to -1$) and rows ($-1 \to +1$) decomposes $\Delta$ into pairwise cell-disjoint \textbf{alternating cycles}:
+\begin{itemize}[nosep]
+  \item A $4$-cell alternating cycle (on two rows $i_1, i_2$ and two columns $j_1, j_2$) is \emph{already a single $2 \times 2 \times 2$ basic move} between those two layers!
+  \item What if a cycle $C$ has $6$ or more cells, such as the $6$-cell cycle on the left of Figure~\ref{fig:idea-chord}? Since one basic move can only modify $4$ positions per layer, we borrow an \textbf{off-cycle detour cell} (or \textbf{chord cell}) $(i_*, j_*)$ where $C(i_*, j_*) = 0$---such as $(1, 1)$ in Figure~\ref{fig:idea-chord}---to split $C = C_1 + C_2$ into two shorter cycles $C_1$ and $C_2$ that assign $-1$ and $+1$ to $(i_*, j_*)$ and cancel out when executed one after the other.
+\end{itemize}
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  % 6-cycle
+  \begin{scope}[shift={(0,0)}]
+    \draw[blue!22,line width=5pt,line join=round]
+      (1.7,-0.34)--(1.7,-1.02)--(0.34,-1.02)--(0.34,-1.7)--(1.02,-1.7)--(1.02,-0.34)--cycle;
+    \sgrid{0}{0}{{\cdot,-, +},{+,\cdot,-},{-,+,\cdot}}
+    \draw[orange!85!black,very thick,dashed] (0.34,-0.34) circle (0.27);
+    \node[below,font=\footnotesize,align=center] at (1.02,-2.12) {$6$-cell cycle $C$\\and detour cell $(1,1)$};
+  \end{scope}
+
+  \node[font=\large] at (2.8,-1.02) {$=$};
+
+  % C1
+  \begin{scope}[shift={(3.55,0)}]
+    \draw[blue!22,line width=5pt,line join=round]
+      (1.7,-0.34)--(1.7,-1.02)--(0.34,-1.02)--(0.34,-0.34)--cycle;
+    \sgrid{0}{0}{{-,\cdot,+},{+,\cdot,-},{\cdot,\cdot,\cdot}}
+    \draw[orange!85!black,very thick] (0,0) rectangle (0.68,-0.68);
+    \node[below,font=\footnotesize,align=center] at (1.02,-2.12) {Shorter cycle $C_1$\\($4$ cells: $1$ basic move)};
+  \end{scope}
+
+  \node[font=\large] at (6.35,-1.02) {$+$};
+
+  % C2
+  \begin{scope}[shift={(7.1,0)}]
+    \draw[orange!25,line width=5pt,line join=round]
+      (0.34,-0.34)--(0.34,-1.7)--(1.02,-1.7)--(1.02,-0.34)--cycle;
+    \sgrid{0}{0}{{+,-,\cdot},{\cdot,\cdot,\cdot},{-,+,\cdot}}
+    \draw[orange!85!black,very thick] (0,0) rectangle (0.68,-0.68);
+    \node[below,font=\footnotesize,align=center] at (1.02,-2.12) {Shorter cycle $C_2$\\($4$ cells: $1$ basic move)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Splitting a $6$-cell alternating cycle $C$ into two $4$-cell cycles $C_1$ and $C_2$ using the off-cycle detour cell $(1, 1)$ (orange), where $+$ denotes $+1$, $-$ denotes $-1$, and $\cdot$ denotes $0$.}
+\label{fig:idea-chord}
+\end{figure}
+
+There is just \emph{one} dangerous moment: right after we execute the first sub-cycle (before executing the second), what happens at the detour cell $(i_*, j_*)$?
+\begin{itemize}[nosep]
+  \item Executing $C_1$ first changes $(i_*, j_*)$ to $\bigl(A(i_*, j_*) - 1,\, B(i_*, j_*) + 1\bigr)$ (temporarily subtracting $1$ from $A$).
+  \item Executing $C_2$ first changes $(i_*, j_*)$ to $\bigl(A(i_*, j_*) + 1,\, B(i_*, j_*) - 1\bigr)$ (temporarily subtracting $1$ from $B$).
+\end{itemize}
+If $A(i_*, j_*) = -1$ \emph{and} $B(i_*, j_*) = -1$ simultaneously, both orders would hit $-1 - 1 = -2$ and fail!
+
+\textbf{Here the adjacent-pair inequality $A(i_*, j_*) + B(i_*, j_*) \ge -1$ prepared in Idea~1 delivers the decisive blow:} two integers whose sum is at least $-1$ cannot both be $\le -1$ (otherwise their sum would be $\le -2$). Therefore \textbf{at least one of $A(i_*, j_*) \ge 0$ or $B(i_*, j_*) \ge 0$ always holds!}
+\begin{itemize}[nosep]
+  \item If $A(i_*, j_*) \ge 0$, execute $C_1$ first: $A(i_*, j_*) - 1 \ge -1$ is completely safe.
+  \item If $A(i_*, j_*) = -1$, then necessarily $B(i_*, j_*) \ge 0$, so execute $C_2$ first: $B(i_*, j_*) - 1 \ge -1$ is completely safe!
+\end{itemize}
+Repeating this detour-splitting step reduces any cycle of any length to single $2 \times 2 \times 2$ basic moves without ever creating an entry below $-1$. That completes the entire design of the proof.
+
+% =============================================================================
+\section{Top-Down Assembly Proof of the Main Theorem}\label{sec:assembly}
+% =============================================================================
+
+We now turn the top-down blueprint of Section~\ref{sec:ideas} into a complete rigorous proof of Theorem~\ref{thm:main}. First we state the two purely two-dimensional grid theorems (proved independently in Sections~\ref{sec:planar1} and~\ref{sec:planar2}), and then we deduce Theorem~\ref{thm:main}, Corollary~\ref{cor:conjecture14}, and an explicit polynomial bound on the number of basic moves.
+
+\subsection{The Two Two-Dimensional Building Blocks}
+
+An $I \times J$ rectangular array of numbers is called an \textbf{$I \times J$ planar grid}, with entry $R(i, j)$ in row $i \in \{1, \dots, I\}$ and column $j \in \{1, \dots, J\}$.
+
+\begin{standalonebox}{Planar Grid Theorem I (Zero-Line-Sum Matrix Rounding; proved in Section~\ref{sec:planar1})}
+\begin{theorem}\label{thm:planar1}
+Let $I, J$ be positive integers, and let $R$ be an $I \times J$ planar grid of rational numbers $R(i, j) \in \Q$ whose row sums and column sums are all zero:
+\[
+  \sum_{j=1}^{J} R(i, j) = 0 \quad (\forall i \in \{1, \dots, I\}), \qquad
+  \sum_{i=1}^{I} R(i, j) = 0 \quad (\forall j \in \{1, \dots, J\}).
+\]
+Then there exists an $I \times J$ planar grid $Q$ of integers $Q(i, j) \in \Z$ satisfying:
 \begin{enumerate}[label=(\alph*),nosep]
-  \item if $P = 0$ or $n = 0$, one may take $Q = 0$ (and in fact~\eqref{eq:rounded} uniquely forces $Q = 0$);
-  \item if $n = d$,~\eqref{eq:rounded} uniquely forces $Q = P$.
+  \item $\floor{R(i, j)} \le Q(i, j) \le \ceil{R(i, j)}$ for all $i \in \{1, \dots, I\}$ and $j \in \{1, \dots, J\}$; and
+  \item $\sum_{j=1}^{J} Q(i, j) = 0$ for all $i \in \{1, \dots, I\}$, and $\sum_{i=1}^{I} Q(i, j) = 0$ for all $j \in \{1, \dots, J\}$.
 \end{enumerate}
-\end{proposition}
-\begin{proof}
-Initialize the scaled matrix $W^{(0)} := n P \in \Z^{I \times J}$, whose row and column sums are all $0$. An entry $W_{ij}$ is a multiple of $d$ if and only if $W_{ij} / d \in \Z$. At step $r \ge 0$, suppose $W^{(r)} \in \Z^{I \times J}$ is balanced and satisfies
-\begin{equation}\label{eq:box-inv}
-  d \Bigl\lfloor \frac{n P_{ij}}{d} \Bigr\rfloor \le W^{(r)}_{ij} \le d \Bigl\lceil \frac{n P_{ij}}{d} \Bigr\rceil \qquad (\forall (i,j) \in [I] \times [J]).
-\end{equation}
-Consider the bipartite graph $G_r$ with vertex bipartition $[I] \sqcup [J]$ whose edges are all pairs $(i, j)$ such that $d \nmid W^{(r)}_{ij}$. For any row $i$, $\sum_{j=1}^J W^{(r)}_{ij} = 0 \equiv 0 \pmod{d}$; hence row $i$ cannot be incident to a single edge of $G_r$, as the sum of multiples of $d$ plus one non-multiple of $d$ is not divisible by $d$. The same holds for every column $j$. Thus every vertex in $G_r$ has degree $0$ or at least $2$.
-
-If $G_r$ has no edges, then $d \mid W^{(r)}_{ij}$ for all $(i, j)$, and setting $Q_{ij} := W^{(r)}_{ij} / d \in \Z$ produces a balanced integer matrix satisfying $\lfloor n P_{ij} / d \rfloor \le Q_{ij} \le \lceil n P_{ij} / d \rceil$, which implies $-d < d Q_{ij} - n P_{ij} < d$.
-
-Otherwise $G_r$ is nonempty with minimum non-isolated degree $\ge 2$, so $G_r$ contains an even simple cycle $(i_1, j_1, i_2, j_2, \dots, i_m, j_m)$ ($m \ge 2$). For each edge $e$ on this cycle, write $W^{(r)}_e = d \lfloor W^{(r)}_e / d \rfloor + \rho_e$ with remainder $0 < \rho_e < d$. Adding $+\Delta$ to the edges $(i_s, j_s)$ and $-\Delta$ to the edges $(i_{s+1}, j_s)$ ($i_{m+1} := i_1$), where
-\[
-  \Delta := \min\bigl(\{\, d - \rho_{i_s, j_s} : 1 \le s \le m \,\} \cup \{\, \rho_{i_{s+1}, j_s} : 1 \le s \le m \,\}\bigr) \in \{1, \dots, d-1\},
-\]
-yields a balanced integer matrix $W^{(r+1)}$ still obeying~\eqref{eq:box-inv} (since each modified entry had $d \nmid W^{(r)}_e$, so $\lfloor W^{(r)}_e / d \rfloor = \lfloor n P_e / d \rfloor$ and $\lceil W^{(r)}_e / d \rceil = \lceil n P_e / d \rceil$) while zeroing at least one remainder modulo $d$ without making any divisible entry non-divisible. Hence $|E(G_{r+1})| \le |E(G_r)| - 1$, terminating in at most $IJ$ augmentations. Claims (a) and (b) follow immediately because $d \mid n P_{ij}$ for all $(i,j)$ in those cases, so $G_0$ already has no edges.
-\end{proof}
-
-Given a tuple of boundary matrices $Q = (Q_0, Q_1, \dots, Q_K) \in (\Z^{I \times J})^{K+1}$, we reconstruct a three-way integer table $\operatorname{Restore}(X, Q) \in \Z^{I \times J \times K}$ layer-by-layer via
-\begin{equation}\label{eq:restore}
-  \operatorname{Restore}(X, Q)_k := X_k + Q_k - Q_{k-1} \qquad (k = 1, \dots, K).
-\end{equation}
-
-\begin{lemma}\label{lem:restore-margins}
-If every $Q_\ell$ ($0 \le \ell \le K$) is balanced and $Q_0 = Q_K = 0$, then $\operatorname{Restore}(X, Q)$ has the same three two-way margins as $X$ (and $Y$).
-\end{lemma}
-\begin{proof}
-Since $Q_k$ and $Q_{k-1}$ have zero row and column sums, adding $Q_k - Q_{k-1}$ preserves all row sums and column sums within layer $k$. Summing~\eqref{eq:restore} over $k = 1, \dots, K$ telescopes to $\sum_{k=1}^K X_k + Q_K - Q_0 = \sum_{k=1}^K X_k$.
-\end{proof}
-
-The central inequality of our construction shows that entrywise rounding of the cumulative differences controls \emph{every} contiguous sum of layers at once.
-
-\begin{theorem}[Telescoping interval safety]\label{thm:interval-safe}
-Let $X, Y \in \Z_{\ge 0}^{I \times J \times K}$, let $0 \le n \le d$ be integers with $d > 0$, and let $Q = (Q_0, \dots, Q_K) \in (\Z^{I \times J})^{K+1}$ satisfy $-d < d (Q_\ell)_{ij} - n (P_\ell)_{ij} < d$ for all $\ell \in \{0, \dots, K\}$ and $(i, j) \in [I] \times [J]$, where $P_\ell$ is defined in~\eqref{eq:cumulative}. Put $Z := \operatorname{Restore}(X, Q)$. Then for every pair of boundaries $0 \le u \le v \le K$ and every $(i, j) \in [I] \times [J]$,
-\begin{equation}\label{eq:interval-bound}
-  \sum_{k=u+1}^v Z_{ijk} \;\ge\; -1.
-\end{equation}
 \end{theorem}
-\begin{proof}
-Fix $0 \le u \le v \le K$ and $(i, j) \in [I] \times [J]$. Write $X_{(u,v]} := \sum_{k=u+1}^v X_{ijk} \ge 0$ and $Y_{(u,v]} := \sum_{k=u+1}^v Y_{ijk} \ge 0$. By~\eqref{eq:cumulative} and~\eqref{eq:restore}, both sums telescope:
-\[
-  (P_v)_{ij} - (P_u)_{ij} = Y_{(u,v]} - X_{(u,v]}, \qquad
-  S := \sum_{k=u+1}^v Z_{ijk} = X_{(u,v]} + (Q_v)_{ij} - (Q_u)_{ij}.
-\]
-Multiplying $S$ by $d > 0$ and substituting $n X_{(u,v]} = n Y_{(u,v]} - n\bigl((P_v)_{ij} - (P_u)_{ij}\bigr)$ yields
-\[
-  d S = (d - n) X_{(u,v]} + n Y_{(u,v]} + \bigl(d (Q_v)_{ij} - n (P_v)_{ij}\bigr) - \bigl(d (Q_u)_{ij} - n (P_u)_{ij}\bigr).
-\]
-Since $d - n \ge 0$, $n \ge 0$, and $X_{(u,v]}, Y_{(u,v]} \ge 0$, the first two terms are nonnegative. By the rounding bounds at $v$ and $u$, we have $d (Q_v)_{ij} - n (P_v)_{ij} > -d$ and $-\bigl(d (Q_u)_{ij} - n (P_u)_{ij}\bigr) > -d$. Consequently,
-\[
-  d S > 0 + 0 - d - d = -2d.
-\]
-Dividing by $d > 0$ gives $S > -2$; because $S \in \Z$, it follows that $S \ge -1$.
-\end{proof}
+\end{standalonebox}
 
-\begin{corollary}[Single-layer and adjacent-pair safety]\label{cor:pair-safe}
-Under the hypotheses of Theorem~\ref{thm:interval-safe}, $Z = \operatorname{Restore}(X, Q)$ satisfies both
-\[
-  Z_{ijk} \ge -1 \quad (\forall k \in [K]) \qquad \text{and} \qquad
-  Z_{ijk} + Z_{ij,k+1} \ge -1 \quad (\forall k \in [K-1])
-\]
-for all $(i, j) \in [I] \times [J]$.
-\end{corollary}
-\begin{proof}
-Apply Theorem~\ref{thm:interval-safe} with $(u, v) = (k-1, k)$ and $(u, v) = (k-1, k+1)$, respectively.
-\end{proof}
+For two $I \times J$ integer grids $A$ and $B$, choosing two distinct rows $i_1 \neq i_2$ in $\{1, \dots, I\}$ and two distinct columns $j_1 \neq j_2$ in $\{1, \dots, J\}$ and adding $+1$ to $(i_1, j_1), (i_2, j_2)$ and $-1$ to $(i_1, j_2), (i_2, j_1)$ in $A$, while adding the opposite signs $-1$ and $+1$ to the same four positions in $B$, is called a \textbf{$2 \times 2$ basic operation between $(A, B)$}. When $A$ and $B$ are layers $k_1$ and $k_2$ ($k_1 \neq k_2$) of a three-way table, a $2 \times 2$ basic operation between $(A, B)$ is literally a $2 \times 2 \times 2$ basic move (Definition~\ref{def:basic-move}).
 
-\section{Time Discretization, Cycle Decomposition, and Chord Splitting}\label{sec:path}
+\begin{standalonebox}{Planar Grid Theorem II (Safe Two-Layer Transfer; proved in Section~\ref{sec:planar2})}
+\begin{theorem}\label{thm:planar2}
+Let $I, J$ be positive integers, let $A$ and $B$ be $I \times J$ planar grids of integers, and let $\Delta$ be an $I \times J$ planar grid with entries $\Delta(i, j) \in \{-1, 0, +1\}$ such that:
+\begin{enumerate}[label=(\alph*),nosep]
+  \item $\sum_{j=1}^{J} \Delta(i, j) = 0$ for all $i \in \{1, \dots, I\}$, and $\sum_{i=1}^{I} \Delta(i, j) = 0$ for all $j \in \{1, \dots, J\}$;
+  \item for every $i \in \{1, \dots, I\}$ and $j \in \{1, \dots, J\}$, all five inequalities hold:
+  \begin{gather*}
+    A(i, j) \ge -1, \qquad B(i, j) \ge -1, \qquad A(i, j) + B(i, j) \ge -1, \\
+    A(i, j) + \Delta(i, j) \ge -1, \qquad B(i, j) - \Delta(i, j) \ge -1.
+  \end{gather*}
+\end{enumerate}
+Then there exists a finite sequence of at most $\frac{1}{2} I J$ basic $2 \times 2$ operations between $(A, B)$ transforming $(A(i, j), B(i, j))$ into $(A(i, j) + \Delta(i, j),\, B(i, j) - \Delta(i, j))$ at all positions $(i, j)$, such that after every individual operation both grids remain $\ge -1$ at every position $(i, j)$.
+\end{theorem}
+\end{standalonebox}
 
-To pass from static rounded snapshots to a sequence of $2 \times 2 \times 2$ basic moves, we first construct a finite time grid whose consecutive rounded states share a common midpoint rounding box.
+Fix two $I \times J \times K$ tables $X$ and $Y$ satisfying the hypotheses of Theorem~\ref{thm:main}. Assuming Theorems~\ref{thm:planar1} and~\ref{thm:planar2}, we establish Theorem~\ref{thm:main} in three steps.
 
-\subsection{Common-Denominator Time Grid and Midpoint Inclusion}
+\subsection{Step 1: Cumulative Differences $P_\ell$ and Telescoping Interval Safety}
 
-Let $\mathcal{E}(P) := \{(P_\ell)_{ij} : 0 \le \ell \le K,\ (i,j) \in [I] \times [J]\}$ be the multiset of all entries of $P$, and define the grid size
-\begin{equation}\label{eq:grid-size}
-  d := \lcm\bigl(\{|p| : p \in \mathcal{E}(P),\ p \neq 0\} \cup \{1\}\bigr) \;\ge\; 1.
+For each cut index $\ell \in \{0, 1, \dots, K\}$ and position $(i, j) \in \{1, \dots, I\} \times \{1, \dots, J\}$, define the integer
+\begin{equation}\label{eq:P-def}
+  P_\ell(i, j) \;:=\; \sum_{k=1}^{\ell} \bigl(Y(i, j, k) - X(i, j, k)\bigr)
 \end{equation}
+(so $P_0(i, j) = 0$ by the empty-sum convention).
 
-\begin{lemma}[Midpoint rounding inclusion]\label{lem:midpoint}
-Let $d \ge 1$ be defined by~\eqref{eq:grid-size}, let $p \in \mathcal{E}(P)$, and let $h \in \{0, 1, \dots, d-1\}$. If an integer $q \in \Z$ satisfies either $-d < d q - h p < d$ or $-d < d q - (h + 1) p < d$, then $q$ satisfies the midpoint rounding condition at $\frac{2h + 1}{2d}$:
-\[
-  -2d < 2d\, q - (2h + 1) p < 2d.
-\]
-\end{lemma}
-\begin{proof}
-If $p = 0$, both hypotheses reduce to $-d < d q < d$, forcing $q = 0$, for which $-2d < 0 < 2d$ is trivial. Suppose $p \neq 0$ and put $m := |p| \ge 1$. By~\eqref{eq:grid-size}, $m \mid d$, and clearly $m \mid p$.
-\begin{itemize}[nosep]
-  \item If $-d < d q - h p < d$, set $e := d q - h p$. Since $m \mid d$ and $m \mid p$, we have $m \mid (d + e)$ and $m \mid (d - e)$. Because $d + e > 0$ and $d - e > 0$, divisibility implies $d + e \ge m$ and $d - e \ge m$, i.e., $-d + m \le e \le d - m$. Then $2d\, q - (2h + 1) p = 2e - p$ satisfies
+\begin{lemma}[Basic properties of $P_\ell$]\label{lem:P-basic}
+\begin{enumerate}[label=(\arabic*),nosep]
+  \item For all $(i, j) \in \{1, \dots, I\} \times \{1, \dots, J\}$, $P_0(i, j) = 0$ and $P_K(i, j) = 0$.
+  \item For all $k \in \{1, \dots, K\}$ and $(i, j)$, $P_k(i, j) - P_{k-1}(i, j) = Y(i, j, k) - X(i, j, k)$.
+  \item For all $\ell \in \{0, \dots, K\}$, $i \in \{1, \dots, I\}$, and $j \in \{1, \dots, J\}$,
   \[
-    2e - p \le 2(d - m) + m = 2d - m < 2d, \qquad
-    2e - p \ge -2(d - m) - m = -2d + m > -2d.
-  \]
-  \item If $-d < d q - (h + 1) p < d$, set $e' := d q - (h + 1) p$. The identical divisibility argument yields $-d + m \le e' \le d - m$, so $2d\, q - (2h + 1) p = 2e' + p \in [-2d + m, 2d - m] \subset (-2d, 2d)$. \qedhere
-\end{itemize}
-\end{proof}
-
-\begin{remark}[Polynomial move-count bound via reduced threshold times]\label{rem:poly-grid}
-The LCM denominator~\eqref{eq:grid-size} yields a particularly concise arithmetic proof of Lemma~\ref{lem:midpoint} (and is the formulation we use in Lean~4). If instead one sorts only the distinct rational threshold times
-\[
-  \mathcal{T}(P) := \{0, 1\} \cup \Bigl\{\frac{a}{|p|} : p \in \mathcal{E}(P),\ p \neq 0,\ 1 \le a < |p|\Bigr\} = \{0 = t_0 < t_1 < \dots < t_M = 1\},
-\]
-then no entry of $t P$ crosses an integer on any open interval $(t_s, t_{s+1})$, so consecutive grid roundings again share the midpoint rounding box at $t^* = \frac{1}{2}(t_s + t_{s+1})$ (this is the grid used in our reference Python generator). Here the number of intervals satisfies $M \le 1 + \sum_{\ell=1}^{K-1} \sum_{i,j} \max(|(P_\ell)_{ij}| - 1, 0) = O(I J K^2 \|Y - X\|_\infty)$. Combined with at most $\frac{1}{2} IJ$ cycles of length at most $2 \min(I, J)$ per boundary transition, this produces a $-1$-safe path of length $O\bigl(I^2 J^2 K^3 \|Y - X\|_\infty\bigr)$---strictly polynomial in the dimensions and cell entries.
-\end{remark}
-
-\subsection{Sign-Consistent Cycle Decomposition at a Single Boundary}
-
-We say an integer $s$ lies \emph{between} $0$ and $\delta \in \Z$ if $0 \le s \le \delta$ (when $\delta \ge 0$) or $\delta \le s \le 0$ (when $\delta \le 0$). A \emph{simple alternating cycle} of half-length $m \ge 2$ in $\Z^{I \times J}$ is a matrix $C \in \{-1, 0, +1\}^{I \times J}$ obtained from $m$ distinct row indices $i_1, \dots, i_m \in [I]$ and $m$ distinct column indices $j_1, \dots, j_m \in [J]$ by setting
-\begin{equation}\label{eq:simple-cycle}
-  C_{i_r, j_r} = +1, \qquad C_{i_{r+1}, j_r} = -1 \qquad (r = 1, \dots, m,\ \text{with } i_{m+1} := i_1),
-\end{equation}
-and $C_{ij} = 0$ on all other entries. Every simple alternating cycle is balanced.
-
-\begin{lemma}[Sign-consistent cycle decomposition]\label{lem:cycle-decomp}
-Every balanced integer matrix $\Delta \in \Z^{I \times J}$ admits a decomposition $\Delta = \sum_{r=1}^R C^{(r)}$ ($R \ge 0$) into simple alternating cycles such that, for every prefix index $0 \le r \le R$ and every $(i, j) \in [I] \times [J]$, the partial sum $S^{(r)}_{ij} := \sum_{u=1}^r C^{(u)}_{ij}$ lies between $0$ and $\Delta_{ij}$.
-\end{lemma}
-\begin{proof}
-Proceed by strong induction on $\|\Delta\|_1 := \sum_{i,j} |\Delta_{ij}|$. If $\|\Delta\|_1 = 0$, take $R = 0$. Otherwise form the directed bipartite multigraph on $[I] \sqcup [J]$ having $\Delta_{ij}$ arcs $i \to j$ whenever $\Delta_{ij} > 0$ and $|\Delta_{ij}|$ arcs $j \to i$ whenever $\Delta_{ij} < 0$. Because $\Delta$ is balanced, every vertex has equal in-degree and out-degree. Since at least one arc exists, walking forward from a vertex of positive out-degree until a vertex repeats extracts a directed simple even cycle $(i_1 \to j_1 \to i_2 \to \dots \to j_m \to i_1)$ with $m \ge 2$. Its incidence matrix $C^{(1)}$ of the form~\eqref{eq:simple-cycle} has $C^{(1)}_{ij} = +1$ only where $\Delta_{ij} \ge 1$ and $C^{(1)}_{ij} = -1$ only where $\Delta_{ij} \le -1$. Hence $\Delta' := \Delta - C^{(1)}$ is balanced with $\|\Delta'\|_1 = \|\Delta\|_1 - 2m < \|\Delta\|_1$, and $\Delta'_{ij}$ has the same sign as $\Delta_{ij}$ (or vanishes) on every cell. Applying the induction hypothesis to $\Delta'$ yields cycles $C^{(2)}, \dots, C^{(R)}$ whose partial sums lie between $0$ and $\Delta'_{ij}$, so every full partial sum $S^{(r)}_{ij}$ lies between $0$ and $\Delta_{ij}$.
-\end{proof}
-
-\begin{lemma}[Interval convexity of strict rounding]\label{lem:between-rounded}
-Let $n, d, p, q_0, q_1, s \in \Z$ with $d > 0$. If $-d < d q_0 - n p < d$, $-d < d q_1 - n p < d$, and $s$ lies between $0$ and $q_1 - q_0$, then $-d < d(q_0 + s) - n p < d$.
-\end{lemma}
-\begin{proof}
-Because $s$ lies between $0$ and $q_1 - q_0$, the integer $q_0 + s$ lies in $[\min(q_0, q_1), \max(q_0, q_1)]$. Multiplying by $d > 0$ and subtracting $n p$ places $d(q_0 + s) - n p$ between $d q_0 - n p$ and $d q_1 - n p$, both of which lie in $(-d, d)$.
-\end{proof}
-
-\subsection{Safe Chord Splitting of Long Alternating Cycles}
-
-When an internal boundary $Q_\ell$ ($1 \le \ell \le K-1$) changes to $Q_\ell + C$ while all other boundaries remain fixed, the reconstructed table $Z = \operatorname{Restore}(X, Q)$ changes only on layers $\ell$ and $\ell + 1$:
-\[
-  (Z_\ell, Z_{\ell+1}) \;\longmapsto\; (Z_\ell + C,\; Z_{\ell+1} - C),
-\]
-because $Q_\ell$ enters $Z_\ell = X_\ell + Q_\ell - Q_{\ell-1}$ with sign $+1$ and $Z_{\ell+1} = X_{\ell+1} + Q_{\ell+1} - Q_\ell$ with sign $-1$.
-
-\begin{proposition}[Two-layer cycle splitting]\label{prop:chord-split}
-Let $A, B \in \Z^{I \times J}$ satisfy $A_{ij} \ge -1$, $B_{ij} \ge -1$, and $A_{ij} + B_{ij} \ge -1$ for all $(i, j) \in [I] \times [J]$. Let $C \in \{-1, 0, +1\}^{I \times J}$ be a simple alternating cycle~\eqref{eq:simple-cycle} of half-length $m \ge 2$ such that $A_{ij} + C_{ij} \ge -1$ and $B_{ij} - C_{ij} \ge -1$ for all $(i, j)$, and fix any two distinct layer indices $k_1 \neq k_2$ in $[K]$. Then there exists a sequence of $m - 1$ basic moves in $\B_{I,J,K}$, supported solely on layers $\{k_1, k_2\}$, that transforms $(A, B)$ on layers $(k_1, k_2)$ into $(A + C, B - C)$ while keeping both layers cellwise $\ge -1$ after every move.
-\end{proposition}
-\begin{proof}
-We induct on $m \ge 2$. Let $C$ have distinct rows $(i_1, \dots, i_m)$ and distinct columns $(j_1, \dots, j_m)$ as in~\eqref{eq:simple-cycle}.
-
-\medskip
-\noindent\emph{Base case ($m = 2$).} Here $C$ has $+1$ at $(i_1, j_1), (i_2, j_2)$ and $-1$ at $(i_2, j_1), (i_1, j_2)$, so $C_{ij} = \delta_{i_1, i_2}(i)\,\delta_{j_1, j_2}(j)$. Applying the single basic move $M(i_1, i_2; j_1, j_2; k_1, k_2)$ changes layer $k_1$ by $+C$ and layer $k_2$ by $-C$ in one step. Both the initial state $(A, B)$ and the final state $(A + C, B - C)$ are cellwise $\ge -1$ by hypothesis.
-
-\medskip
-\noindent\emph{Inductive step ($m \ge 3$).} Consider the chord cell $e := (i_3, j_1)$. Because $i_1, \dots, i_m$ are pairwise distinct with $m \ge 3$ and $j_1, \dots, j_m$ are pairwise distinct, the only nonzero entries of $C$ in column $j_1$ lie in rows $i_1$ and $i_2$; hence $C_{i_3, j_1} = 0$. Split $C = C^{(1)} + C^{(2)}$ into two simple alternating cycles sharing only the chord $e$:
-\begin{itemize}[nosep]
-  \item $C^{(1)}$ of half-length $2$ on rows $(i_2, i_3)$ and columns $(j_2, j_1)$, defined by $+1$ at $(i_2, j_2), (i_3, j_1)$ and $-1$ at $(i_3, j_2), (i_2, j_1)$;
-  \item $C^{(2)}$ of half-length $m - 1$ on rows $(i_1, i_3, i_4, \dots, i_m)$ and columns $(j_1, j_3, j_4, \dots, j_m)$, defined by $+1$ at $(i_1, j_1), (i_3, j_3), \dots, (i_m, j_m)$ and $-1$ at $(i_3, j_1), (i_4, j_3), \dots, (i_1, j_m)$.
-\end{itemize}
-Direct inspection shows that $C^{(1)} + C^{(2)} = C$: at the chord $e = (i_3, j_1)$, $C^{(1)}_e = +1$ and $C^{(2)}_e = -1$ cancel, while every other nonzero cell of $C^{(1)}$ or $C^{(2)}$ belongs exclusively to one of the two cycles and agrees with $C$.
-
-Examine the two integers $a := A_e \ge -1$ and $b := B_e \ge -1$ at the chord $e$. Since $a + b \ge -1$ and $a, b \in \Z$, we cannot have both $a \le -1$ and $b \le -1$; therefore \emph{either $b \ge 0$ or $a \ge 0$}:
-\begin{enumerate}[label=\textbf{Case~\arabic*:},leftmargin=*,nosep]
-  \item \emph{$b \ge 0$.} Execute $C^{(1)}$ \emph{first}, transitioning $(A, B) \to (A', B') := (A + C^{(1)}, B - C^{(1)})$, and then $C^{(2)}$, transitioning $(A', B') \to (A + C, B - C)$. At the chord $e$, $C^{(1)}_e = +1$ gives
-  \[
-    A'_e = a + 1 \ge 0 \ge -1, \qquad B'_e = b - 1 \ge -1.
-  \]
-  \item \emph{$b = -1$ (so $a \ge 0$).} Execute $C^{(2)}$ \emph{first}, transitioning $(A, B) \to (A'', B'') := (A + C^{(2)}, B - C^{(2)})$, and then $C^{(1)}$, transitioning $(A'', B'') \to (A + C, B - C)$. At the chord $e$, $C^{(2)}_e = -1$ gives
-  \[
-    A''_e = a - 1 \ge -1, \qquad B''_e = b + 1 = 0 \ge -1.
+    \sum_{j'=1}^{J} P_\ell(i, j') = 0 \qquad \text{and} \qquad \sum_{i'=1}^{I} P_\ell(i', j) = 0.
   \]
 \end{enumerate}
-For every cell $(i, j) \neq e$, at least one of $C^{(1)}_{ij}$ or $C^{(2)}_{ij}$ is $0$, so the intermediate pair $(A', B')$ (or $(A'', B'')$) equals either $(A_{ij}, B_{ij})$ or $(A_{ij} + C_{ij}, B_{ij} - C_{ij})$, both of which are $\ge (-1, -1)$ by assumption. Moreover, the pointwise sum $A + B = A' + B' = A'' + B''$ is completely unchanged, so the cellwise sum bound $\ge -1$ continues to hold at the intermediate state. Applying the induction hypothesis to the two shorter cycles (of half-lengths $2$ and $m - 1$) yields $(2 - 1) + (m - 2) = m - 1$ basic moves keeping every intermediate state $\ge -1$.
+\end{lemma}
+\begin{proof}
+(1) $P_0(i, j) = 0$ holds by definition, and~\eqref{eq:margins} gives
+\[
+  P_K(i, j) = \sum_{k=1}^{K} Y(i, j, k) - \sum_{k=1}^{K} X(i, j, k) = 0.
+\]
+
+(2) Subtracting the sum over $1 \le k' \le k-1$ from the sum over $1 \le k' \le k$ leaves the $k$-th term $Y(i, j, k) - X(i, j, k)$.
+
+(3) For $\ell = 0$ all entries are $0$. For $1 \le \ell \le K$, interchanging the finite sums and applying~\eqref{eq:margins} yields
+\[
+  \sum_{j'=1}^{J} P_\ell(i, j')
+  = \sum_{k=1}^{\ell} \Biggl(\sum_{j'=1}^{J} Y(i, j', k) - \sum_{j'=1}^{J} X(i, j', k)\Biggr)
+  = \sum_{k=1}^{\ell} 0 = 0,
+\]
+and similarly $\sum_{i'=1}^{I} P_\ell(i', j) = 0$.
 \end{proof}
 
-\subsection{Proof of Theorem~\ref{thm:main} and Corollary~\ref{cor:conjecture14}}
+\begin{definition}[Valid rounding at time $t$ and waypoint table $Z_Q$]\label{def:valid-rounding}
+Let $t \in \Q$ satisfy $0 \le t \le 1$. A $(K+1)$-tuple $Q = (Q_0, Q_1, \dots, Q_K)$ of $I \times J$ integer grids is a \textbf{valid rounding at time $t$} if for every $\ell \in \{0, 1, \dots, K\}$:
+\begin{enumerate}[label=(\alph*),nosep]
+  \item $\floor{t\,P_\ell(i, j)} \le Q_\ell(i, j) \le \ceil{t\,P_\ell(i, j)}$ for all $i \in \{1, \dots, I\}$ and $j \in \{1, \dots, J\}$; and
+  \item $\sum_{j'=1}^{J} Q_\ell(i, j') = 0$ for all $i \in \{1, \dots, I\}$, and $\sum_{i'=1}^{I} Q_\ell(i', j) = 0$ for all $j \in \{1, \dots, J\}$.
+\end{enumerate}
+The \textbf{waypoint table $Z_Q$} associated with $Q$ is the $I \times J \times K$ table defined at each cell $(i, j, k)$ by
+\begin{equation}\label{eq:ZQ-def}
+  Z_Q(i, j, k) \;:=\; X(i, j, k) + Q_k(i, j) - Q_{k-1}(i, j).
+\end{equation}
+\end{definition}
 
-\begin{proof}[Proof of Theorem~\ref{thm:main}]
-Let $P = (P_0, \dots, P_K)$ be the cumulative layer differences~\eqref{eq:cumulative}, which are balanced with $P_0 = P_K = 0$ by Lemma~\ref{lem:cumulative-balanced}, and let $d \ge 1$ be the grid size~\eqref{eq:grid-size}. For each grid index $s \in \{0, 1, \dots, d\}$ and boundary $\ell \in \{0, \dots, K\}$, Proposition~\ref{prop:matrix-rounding} supplies a balanced integer matrix $Q^{(s)}_\ell$ satisfying $-d < d (Q^{(s)}_\ell)_{ij} - s (P_\ell)_{ij} < d$, with $Q^{(s)}_0 = Q^{(s)}_K = 0$ for all $s$, $Q^{(0)}_\ell = 0$ for all $\ell$, and $Q^{(d)}_\ell = P_\ell$ for all $\ell$. Set $Z^{[s]} := \operatorname{Restore}(X, Q^{(s)})$. Then
+Note that for any valid rounding $Q$ at any time $t$, Lemma~\ref{lem:P-basic}(1) gives $t\,P_0(i, j) = t\,P_K(i, j) = 0$; since $\floor{0} = \ceil{0} = 0$, Definition~\ref{def:valid-rounding}(a) forces
+\begin{equation}\label{eq:Q0K-zero}
+  Q_0(i, j) = 0 \qquad \text{and} \qquad Q_K(i, j) = 0 \qquad \text{for all } (i, j).
+\end{equation}
+
+\begin{lemma}[Strict unit error of floor/ceiling rounding]\label{lem:unit-error}
+For any real number $x \in \R$ and any integer $q \in \Z$, if $\floor{x} \le q \le \ceil{x}$, then $-1 < q - x < 1$.
+\end{lemma}
+\begin{proof}
+If $x \in \Z$, then $\floor{x} = \ceil{x} = x$, so $q = x$ and $q - x = 0 \in (-1, 1)$. If $x \notin \Z$, then $\floor{x} < x < \floor{x} + 1 = \ceil{x}$, so $q \in \{\floor{x}, \floor{x} + 1\}$. When $q = \floor{x}$, $x < q + 1$ gives $q - x > -1$ and $q < x$ gives $q - x < 0 < 1$. When $q = \floor{x} + 1$, $q - 1 < x < q$ gives $0 < q - x < 1$.
+\end{proof}
+
+\begin{lemma}[Existence, endpoint recovery, margin conservation, and telescoping safety]\label{lem:waypoint-props}
+Let $t \in \Q$ satisfy $0 \le t \le 1$.
+\begin{enumerate}[label=(\arabic*),nosep]
+  \item At least one valid rounding $Q = (Q_0, \dots, Q_K)$ at time $t$ exists. At $t = 0$ the unique valid rounding has $Q_\ell(i, j) = 0$ everywhere, giving $Z_Q = X$; at $t = 1$ the unique valid rounding has $Q_\ell(i, j) = P_\ell(i, j)$ everywhere, giving $Z_Q = Y$.
+  \item For any valid rounding $Q$ at time $t$, $Z_Q$ is an integer table with the same two-way sums~(A), (B), (C) as $X$.
+  \item For any valid rounding $Q$ at time $t$, any layer indices $1 \le a \le b \le K$, and any position $(i, j) \in \{1, \dots, I\} \times \{1, \dots, J\}$,
+  \begin{equation}\label{eq:interval-safe}
+    \sum_{k=a}^{b} Z_Q(i, j, k) \;\ge\; -1.
+  \end{equation}
+  In particular, $Z_Q(i, j, k) \ge -1$ for all $1 \le k \le K$, and $Z_Q(i, j, k) + Z_Q(i, j, k+1) \ge -1$ for all $1 \le k \le K-1$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) For each $\ell \in \{0, \dots, K\}$, define the rational grid $R_\ell(i, j) := t\,P_\ell(i, j)$. By Lemma~\ref{lem:P-basic}(3), all row and column sums of $R_\ell$ vanish, so Theorem~\ref{thm:planar1} supplies an integer grid $Q_\ell$ obeying Definition~\ref{def:valid-rounding}(a)--(b). At $t = 0$, $0 \cdot P_\ell(i, j) = 0$ forces $Q_\ell(i, j) = 0$ and $Z_Q(i, j, k) = X(i, j, k) + 0 - 0 = X(i, j, k)$. At $t = 1$, $P_\ell(i, j) \in \Z$ forces $Q_\ell(i, j) = P_\ell(i, j)$, so Lemma~\ref{lem:P-basic}(2) gives $Z_Q(i, j, k) = X(i, j, k) + P_k(i, j) - P_{k-1}(i, j) = Y(i, j, k)$.
+
+(2) Integrality is immediate from~\eqref{eq:ZQ-def}. By Definition~\ref{def:valid-rounding}(b),
 \[
-  Z^{[0]}_k = X_k + 0 - 0 = X_k, \qquad
-  Z^{[d]}_k = X_k + P_k - P_{k-1} = X_k + D_k = Y_k,
+  \sum_{j=1}^{J} Z_Q(i, j, k) = \sum_{j=1}^{J} X(i, j, k) + \sum_{j=1}^{J} Q_k(i, j) - \sum_{j=1}^{J} Q_{k-1}(i, j) = \sum_{j=1}^{J} X(i, j, k),
 \]
-so $Z^{[0]} = X$ and $Z^{[d]} = Y$. It suffices to construct a $-1$-safe basic-move path from $Z^{[h]}$ to $Z^{[h+1]}$ for each $h \in \{0, \dots, d-1\}$.
+and analogously $\sum_{i=1}^{I} Z_Q(i, j, k) = \sum_{i=1}^{I} X(i, j, k)$. Summing~\eqref{eq:ZQ-def} over $k = 1, \dots, K$ telescopes to $\sum_{k=1}^{K} X(i, j, k) + Q_K(i, j) - Q_0(i, j) = \sum_{k=1}^{K} X(i, j, k)$ by~\eqref{eq:Q0K-zero}.
 
-Fix $h \in \{0, \dots, d-1\}$. By Lemma~\ref{lem:midpoint}, both $Q^{(h)}$ and $Q^{(h+1)}$ satisfy the strict rounding inequalities at time $\frac{2h + 1}{2d}$ (with numerator $n^* := 2h + 1$ and denominator $d^* := 2d$, satisfying $0 \le n^* \le d^*$ and $d^* > 0$). For $\ell \in \{0, 1, \dots, K + 1\}$, define the hybrid state $H^{(\ell)}$ by
+(3) Fix $1 \le a \le b \le K$ and $(i, j)$. Summing~\eqref{eq:ZQ-def} from $k = a$ to $k = b$ telescopes to
 \[
-  H^{(\ell)}_b :=
+  \sum_{k=a}^{b} Z_Q(i, j, k) = \sum_{k=a}^{b} X(i, j, k) + Q_b(i, j) - Q_{a-1}(i, j).
+\]
+Meanwhile, summing Lemma~\ref{lem:P-basic}(2) from $k = a$ to $k = b$ gives
+\[
+  P_b(i, j) - P_{a-1}(i, j) = \sum_{k=a}^{b} Y(i, j, k) - \sum_{k=a}^{b} X(i, j, k),
+\]
+whence multiplying by $t$ and rearranging gives
+\[
+  \sum_{k=a}^{b} X(i, j, k) = \sum_{k=a}^{b} \bigl((1 - t)\,X(i, j, k) + t\,Y(i, j, k)\bigr) - t\,P_b(i, j) + t\,P_{a-1}(i, j).
+\]
+Substituting this identity yields
+\begin{align*}
+  \sum_{k=a}^{b} Z_Q(i, j, k)
+  &= \sum_{k=a}^{b} \bigl((1 - t)\,X(i, j, k) + t\,Y(i, j, k)\bigr) \\
+  &\qquad + \bigl(Q_b(i, j) - t\,P_b(i, j)\bigr) - \bigl(Q_{a-1}(i, j) - t\,P_{a-1}(i, j)\bigr).
+\end{align*}
+Since $1 - t \ge 0$, $t \ge 0$, and $X(i, j, k), Y(i, j, k) \ge 0$, the first sum is $\ge 0$. Applying Lemma~\ref{lem:unit-error} to $Q_b(i, j)$ and $Q_{a-1}(i, j)$ gives $Q_b(i, j) - t\,P_b(i, j) > -1$ and $-\bigl(Q_{a-1}(i, j) - t\,P_{a-1}(i, j)\bigr) > -1$. Therefore
+\[
+  \sum_{k=a}^{b} Z_Q(i, j, k) \;>\; 0 + (-1) + (-1) \;=\; -2.
+\]
+Since $\sum_{k=a}^{b} Z_Q(i, j, k)$ is an integer, it must be at least $-1$. Setting $(a, b) = (k, k)$ and $(a, b) = (k, k+1)$ yields the final two inequalities.
+\end{proof}
+
+\subsection{Step 2: Rational Threshold Times and Midpoint Common Validity}
+
+\begin{definition}[Rational threshold times $t_0, t_1, \dots, t_M$]\label{def:thresholds}
+Collect $0$ and $1$ together with all fractions
+\[
+  \frac{0}{|P_\ell(i, j)|},\quad \frac{1}{|P_\ell(i, j)|},\quad \dots,\quad \frac{|P_\ell(i, j)|}{|P_\ell(i, j)|}
+\]
+over all $\ell \in \{0, 1, \dots, K\}$ and $(i, j) \in \{1, \dots, I\} \times \{1, \dots, J\}$ for which $P_\ell(i, j) \neq 0$. Deduplicating and sorting this finite set of rational numbers in $[0, 1]$ gives the \textbf{threshold times}
+\[
+  0 = t_0 < t_1 < t_2 < \dots < t_M = 1 \qquad (M \ge 1).
+\]
+\end{definition}
+
+Whenever $P_\ell(i, j) \neq 0$, a number $t \in [0, 1]$ satisfies $t\,P_\ell(i, j) = n \in \Z$ if and only if $t = \frac{n}{P_\ell(i, j)} = \frac{|n|}{|P_\ell(i, j)|}$ with $0 \le |n| \le |P_\ell(i, j)|$, i.e., if and only if $t$ is one of the threshold times $t_0, \dots, t_M$. Thus \textbf{on every open interval $t_s < t < t_{s+1}$, $t\,P_\ell(i, j)$ is never an integer when $P_\ell(i, j) \neq 0$}.
+
+\begin{lemma}[Common validity at the midpoint $t^*$]\label{lem:midpoint-common}
+For any $s \in \{0, 1, \dots, M-1\}$, set $t^* := \frac{1}{2}(t_s + t_{s+1}) \in \Q$. Then every valid rounding $Q^{(s)}$ at time $t_s$ and every valid rounding $Q^{(s+1)}$ at time $t_{s+1}$ are \textbf{both} valid roundings at the midpoint time $t^*$.
+\end{lemma}
+\begin{proof}
+Condition~(b) of Definition~\ref{def:valid-rounding} (zero row and column sums) does not depend on $t$. Fix $\ell, i, j$ and write $p := P_\ell(i, j)$. If $p = 0$, then $t_s p = t_{s+1} p = t^* p = 0$, so $Q^{(s)}_\ell(i, j) = Q^{(s+1)}_\ell(i, j) = 0 \in [\floor{0}, \ceil{0}]$.
+
+Suppose $p \neq 0$. Since $t_s < t^* < t_{s+1}$, $t^* p$ is not an integer. Put $u := \floor{t^* p} \in \Z$; then $\ceil{t^* p} = u + 1$ and $u < t^* p < u + 1$. We claim $u \le t_s p \le u + 1$. Indeed, if $t_s p < u$, then as $t$ moves continuously from $t_s$ to $t^*$, the linear function $t p$ crosses the integer $u$ at $t = u / p \in (t_s, t^*) \subset (t_s, t_{s+1})$, contradicting Definition~\ref{def:thresholds}; symmetrically, $t_s p > u + 1$ would force $t p$ to cross $u + 1$ at $t = (u + 1)/p \in (t_s, t^*)$, a contradiction. Because $u$ and $u + 1$ are integers, $u \le t_s p \le u + 1$ implies $u \le \floor{t_s p}$ and $\ceil{t_s p} \le u + 1$. Hence
+\[
+  \floor{t^* p} = u \le \floor{t_s p} \le Q^{(s)}_\ell(i, j) \le \ceil{t_s p} \le u + 1 = \ceil{t^* p}.
+\]
+The identical argument on $(t^*, t_{s+1}]$ gives $u \le t_{s+1} p \le u + 1$ and $\floor{t^* p} \le Q^{(s+1)}_\ell(i, j) \le \ceil{t^* p}$.
+\end{proof}
+
+\subsection{Step 3: One-Cut-at-a-Time Hybrid Replacement and Completion of Theorem~\ref{thm:main}}
+
+\begin{lemma}[Hybrid cut replacement]\label{lem:hybrid}
+Let $Q = (Q_0, \dots, Q_K)$ and $Q' = (Q'_0, \dots, Q'_K)$ both be valid roundings at the same rational time $t^* \in [0, 1]$. For each $m \in \{0, 1, \dots, K\}$, define the hybrid tuple $H^{[m]} = (H^{[m]}_0, \dots, H^{[m]}_K)$ by
+\[
+  H^{[m]}_b(i, j) \;:=\;
   \begin{cases}
-    Q^{(h+1)}_b & \text{if } b < \ell,\\
-    Q^{(h)}_b   & \text{if } b \ge \ell
+    Q'_b(i, j) & \text{if } 0 \le b \le m,\\
+    Q_b(i, j)  & \text{if } m + 1 \le b \le K.
   \end{cases}
-  \qquad (b \in \{0, \dots, K\}).
 \]
-Clearly $H^{(0)} = Q^{(h)}$, $H^{(K+1)} = Q^{(h+1)}$, and at boundaries $\ell = 0$ and $\ell = K$ we have $H^{(\ell+1)} = H^{(\ell)}$ because $Q^{(h)}_0 = Q^{(h+1)}_0 = 0$ and $Q^{(h)}_K = Q^{(h+1)}_K = 0$.
+Then:
+\begin{enumerate}[label=(\arabic*),nosep]
+  \item $H^{[0]} = Q$, and (since $K \ge 1$) $H^{[K-1]} = H^{[K]} = Q'$.
+  \item Every $H^{[m]}$ ($0 \le m \le K$) is a valid rounding at time $t^*$.
+  \item For each $1 \le \ell \le K-1$, define the $I \times J$ grid $\Delta(i, j) := Q'_\ell(i, j) - Q_\ell(i, j)$. Then $\Delta(i, j) \in \{-1, 0, +1\}$ for all $(i, j)$, all row and column sums of $\Delta$ equal $0$, and $Z_{H^{[\ell]}}$ agrees with $Z_{H^{[\ell-1]}}$ on every layer $k \notin \{\ell, \ell + 1\}$ while on layers $\ell$ and $\ell + 1$,
+  \[
+    Z_{H^{[\ell]}}(i, j, \ell) = Z_{H^{[\ell-1]}}(i, j, \ell) + \Delta(i, j), \qquad
+    Z_{H^{[\ell]}}(i, j, \ell + 1) = Z_{H^{[\ell-1]}}(i, j, \ell + 1) - \Delta(i, j).
+  \]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) By~\eqref{eq:Q0K-zero}, $Q_0 = Q'_0 = 0$ and $Q_K = Q'_K = 0$, giving $H^{[0]} = Q$ and $H^{[K-1]} = H^{[K]} = Q'$.
 
-Now fix an internal boundary $\ell \in \{1, \dots, K-1\}$. Since $\Delta := Q^{(h+1)}_\ell - Q^{(h)}_\ell$ is balanced, Lemma~\ref{lem:cycle-decomp} decomposes $\Delta = \sum_{r=1}^R C^{(r)}$ into simple alternating cycles whose partial sums $S^{(r)}$ lie entrywise between $0$ and $\Delta$. Define $U^{(r)}$ ($0 \le r \le R$) by replacing the $\ell$-th matrix of $H^{(\ell)}$ with $Q^{(h)}_\ell + S^{(r)}$, so $U^{(0)} = H^{(\ell)}$ and $U^{(R)} = H^{(\ell+1)}$. By Lemma~\ref{lem:between-rounded}, every $U^{(r)}$ satisfies the strict rounding bound with parameters $(n^*, d^*)$ across all boundaries $b \in \{0, \dots, K\}$. Therefore Corollary~\ref{cor:pair-safe} implies that, for every $0 \le r \le R$, the table $W^{(r)} := \operatorname{Restore}(X, U^{(r)})$ is $-1$-safe \emph{and} satisfies $W^{(r)}_\ell + W^{(r)}_{\ell+1} \ge -1$ cellwise.
+(2) Conditions~(a)--(b) of Definition~\ref{def:valid-rounding} check each cut $b \in \{0, \dots, K\}$ independently, and each $H^{[m]}_b$ is either $Q'_b$ or $Q_b$.
 
-For each cycle step $r \in \{0, \dots, R-1\}$, $W^{(r+1)}$ differs from $W^{(r)}$ only on layers $(\ell, \ell+1)$, where $(W^{(r)}_\ell, W^{(r)}_{\ell+1}) \mapsto (W^{(r)}_\ell + C^{(r+1)}, W^{(r)}_{\ell+1} - C^{(r+1)})$. Because both $W^{(r)}$ and $W^{(r+1)}$ are $-1$-safe and $W^{(r)}_\ell + W^{(r)}_{\ell+1} \ge -1$, Proposition~\ref{prop:chord-split} transforms $W^{(r)}$ into $W^{(r+1)}$ via $-1$-safe basic moves in $\B_{I,J,K}$. Concatenating these move sequences over $r = 0, \dots, R-1$, internal boundaries $\ell = 1, \dots, K-1$, and intervals $h = 0, \dots, d-1$ yields a $-1$-safe basic-move path from $X$ to $Y$.
+(3) Both integers $Q_\ell(i, j)$ and $Q'_\ell(i, j)$ belong to $[\floor{t^* P_\ell(i, j)}, \ceil{t^* P_\ell(i, j)}]$, whose width $\ceil{x} - \floor{x}$ is $0$ or $1$; hence their difference $\Delta(i, j)$ lies in $\{-1, 0, +1\}$, with zero row and column sums by linearity. Between $H^{[\ell-1]}$ and $H^{[\ell]}$, only cut $b = \ell$ changes (from $Q_\ell$ to $Q'_\ell$). In $Z_H(i, j, k) = X(i, j, k) + H_k(i, j) - H_{k-1}(i, j)$, cut~$\ell$ appears solely at $k = \ell$ (with $+H_\ell$) and at $k = \ell + 1$ (with $-H_\ell$), yielding the stated layer formulas.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main} (from Theorems~\ref{thm:planar1} and~\ref{thm:planar2})]
+Let $0 = t_0 < t_1 < \dots < t_M = 1$ be the threshold times of Definition~\ref{def:thresholds}. For each $s \in \{0, 1, \dots, M\}$, choose by Lemma~\ref{lem:waypoint-props}(1) a valid rounding $Q^{(s)}$ at time $t_s$. By Lemma~\ref{lem:waypoint-props}(1), $Z_{Q^{(0)}} = X$ and $Z_{Q^{(M)}} = Y$. It therefore suffices, for each $s \in \{0, \dots, M-1\}$, to connect $Z_{Q^{(s)}}$ to $Z_{Q^{(s+1)}}$ by basic moves keeping all intermediate cells $\ge -1$.
+
+Fix $s \in \{0, \dots, M-1\}$, put $Q := Q^{(s)}$, $Q' := Q^{(s+1)}$, and $t^* := \frac{1}{2}(t_s + t_{s+1})$, and form $H^{[0]}, \dots, H^{[K-1]}$ as in Lemma~\ref{lem:hybrid} (valid roundings at $t^*$ by Lemma~\ref{lem:midpoint-common} and Lemma~\ref{lem:hybrid}(2)). If $K = 1$, then $H^{[0]} = H^{[K-1]}$ so $Z_{Q^{(s)}} = Z_{Q^{(s+1)}}$ with $0$ moves. Suppose $K \ge 2$ and fix $\ell \in \{1, \dots, K-1\}$. Define $I \times J$ grids
+\[
+  A(i, j) := Z_{H^{[\ell-1]}}(i, j, \ell), \qquad
+  B(i, j) := Z_{H^{[\ell-1]}}(i, j, \ell + 1), \qquad
+  \Delta(i, j) := Q'_\ell(i, j) - Q_\ell(i, j).
+\]
+Let us verify hypotheses~(a) and~(b) of Theorem~\ref{thm:planar2}:
+\begin{itemize}[nosep]
+  \item Hypothesis~(a) holds by Lemma~\ref{lem:hybrid}(3).
+  \item Applying Lemma~\ref{lem:waypoint-props}(3) to $Z_{H^{[\ell-1]}}$ (since $H^{[\ell-1]}$ is valid at $t^*$) gives $A(i, j) \ge -1$, $B(i, j) \ge -1$, and $A(i, j) + B(i, j) \ge -1$ for all $(i, j)$.
+  \item Applying Lemma~\ref{lem:waypoint-props}(3) to $Z_{H^{[\ell]}}$ (since $H^{[\ell]}$ is also valid at $t^*$) and using Lemma~\ref{lem:hybrid}(3) gives $A(i, j) + \Delta(i, j) = Z_{H^{[\ell]}}(i, j, \ell) \ge -1$ and $B(i, j) - \Delta(i, j) = Z_{H^{[\ell]}}(i, j, \ell + 1) \ge -1$ for all $(i, j)$.
+\end{itemize}
+Hence Theorem~\ref{thm:planar2} produces a finite sequence of $2 \times 2$ basic operations between layers $k_1 = \ell$ and $k_2 = \ell + 1$---that is, $2 \times 2 \times 2$ basic moves---transforming layers $(\ell, \ell + 1)$ of $Z_{H^{[\ell-1]}}$ into those of $Z_{H^{[\ell]}}$ while keeping both layers $\ge -1$ everywhere after each move. Every other layer $k \notin \{\ell, \ell + 1\}$ remains untouched at $Z_{H^{[\ell-1]}}(i, j, k) = Z_{H^{[\ell]}}(i, j, k) \ge -1$. Concatenating these move sequences over $\ell = 1, \dots, K-1$ and then over $s = 0, \dots, M-1$ connects $X$ to $Y$ with all intermediate cells $\ge -1$.
 \end{proof}
 
 \begin{proof}[Proof of Corollary~\ref{cor:conjecture14}]
-Let $b = AX^0$ for an observed table $X^0 \in \Z_{\ge 0}^{I \times J \times K}$, and let $X, Y \in \F_{A,b}$. Then $X, Y \ge 0$ and $AX = b = AY$, so~\eqref{eq:margins} holds. Theorem~\ref{thm:main} furnishes a $-1$-safe basic-move path $X = Z^{(0)}, \dots, Z^{(L)} = Y$, and Lemma~\ref{lem:margins} guarantees $AZ^{(t)} = b$ for every $t$, so the entire path lies in $\Fbar_{A,b}$.
+Any $X, Y \in \F$ satisfy hypotheses~(1)--(2) of Theorem~\ref{thm:main}, and every basic move preserves all two-way sums~(A), (B), (C), so the entire path of Theorem~\ref{thm:main} stays inside $\Fbar$.
 \end{proof}
 
-\section{Sharpness and Structural Obstructions}\label{sec:obstructions}
+\begin{proposition}[Polynomial bound on the number of basic moves]\label{prop:poly-bound}
+Write $\|Y - X\|_\infty := \max_{i,j,k} |Y(i, j, k) - X(i, j, k)|$. The constructive path in the proof of Theorem~\ref{thm:main} uses at most
+\[
+  \frac{1}{2}\,I J (K - 1) \Bigl(1 + I J (K - 1)^2 \|Y - X\|_\infty\Bigr) \;=\; O\bigl(I^2 J^2 K^3 \|Y - X\|_\infty\bigr)
+\]
+basic moves.
+\end{proposition}
+\begin{proof}
+For $K = 1$ the path uses $0$ moves. For $K \ge 2$ and $1 \le \ell \le K - 1$, $|P_\ell(i, j)| \le \min(\ell, K - \ell)\,\|Y - X\|_\infty \le (K - 1)\,\|Y - X\|_\infty$, and each nonzero entry $P_\ell(i, j)$ contributes at most $|P_\ell(i, j)| - 1$ interior fractions $a / |P_\ell(i, j)| \in (0, 1)$ to Definition~\ref{def:thresholds}. Hence the number of time intervals satisfies $M \le 1 + \sum_{\ell=1}^{K-1} \sum_{i=1}^{I} \sum_{j=1}^{J} \max(|P_\ell(i, j)| - 1, 0) \le 1 + I J (K - 1)^2 \|Y - X\|_\infty$. Each of the $M(K - 1)$ single-cut updates uses at most $\frac{1}{2} I J$ basic moves by Theorem~\ref{thm:planar2}.
+\end{proof}
 
-We record two concrete examples clarifying why both the $-1$ relaxation and the multi-step time discretization in Sections~\ref{sec:rounding}--\ref{sec:path} are genuinely required.
+All that remains is to prove Planar Grid Theorems~I and~II. We do so in the next two self-contained sections.
+
+% =============================================================================
+\section{[Standalone Module I] Zero-Line-Sum Matrix Rounding}\label{sec:planar1}
+% =============================================================================
+
+\begin{standalonebox}{How to Read This Section Independently}
+This section can be read from start to finish \textbf{without reading Sections~\ref{sec:intro}--\ref{sec:assembly}}. No three-way tables appear here: we work solely on a single $I \times J$ two-dimensional grid and prove Theorem~\ref{thm:planar1}.
+\end{standalonebox}
+
+\subsection{Definitions and Statement of the Goal}
+
+Let $I \ge 1$ and $J \ge 1$ be integers. An \textbf{$I \times J$ planar grid} $R$ assigns a number $R(i, j)$ to each cell $(i, j)$ in row $i \in \{1, \dots, I\}$ and column $j \in \{1, \dots, J\}$. For any real number $x$, write $\floor{x}$ for the greatest integer $\le x$ (\textbf{floor}) and $\ceil{x}$ for the least integer $\ge x$ (\textbf{ceiling}); for example, $\floor{0.7} = 0$, $\ceil{0.7} = 1$, $\floor{-0.3} = -1$, $\ceil{-0.3} = 0$, and $\floor{2} = \ceil{2} = 2$.
+
+\begin{goalbox}{Goal of Section~\ref{sec:planar1} (Restatement of Theorem~\ref{thm:planar1})}
+Let $R$ be an $I \times J$ planar grid of rational numbers $R(i, j) \in \Q$ such that every row sum and every column sum is zero:
+\[
+  \sum_{j=1}^{J} R(i, j) = 0 \quad (\forall i \in \{1, \dots, I\}) \qquad \text{and} \qquad
+  \sum_{i=1}^{I} R(i, j) = 0 \quad (\forall j \in \{1, \dots, J\}).
+\]
+Then there exists an $I \times J$ planar grid $Q$ of integers $Q(i, j) \in \Z$ such that:
+\begin{enumerate}[label=(\alph*),nosep]
+  \item $\floor{R(i, j)} \le Q(i, j) \le \ceil{R(i, j)}$ for every cell $(i, j)$; and
+  \item $\sum_{j=1}^{J} Q(i, j) = 0$ for every row $i$, and $\sum_{i=1}^{I} Q(i, j) = 0$ for every column $j$.
+\end{enumerate}
+\end{goalbox}
+
+\subsection{Intuitive Idea and Worked $3 \times 3$ Example}
+
+Start with a working grid $W(i, j) = R(i, j)$ and call any cell $(i, j)$ where $W(i, j) \notin \Z$ a \textbf{fractional cell}. We will eliminate fractional cells one by one without ever changing any row sum or column sum, using two observations:
+\begin{enumerate}[nosep]
+  \item \textbf{A fractional cell can never stand alone in its row or column:} If row~$i$ had only one fractional cell and all other cells in row~$i$ were integers, their sum could not equal the integer $0$. Thus every row (and every column) containing a fractional cell contains \emph{at least two} fractional cells.
+  \item \textbf{Walking alternately along columns and rows through fractional cells must close a loop:} Stepping vertically to another fractional cell in the same column, then horizontally to another fractional cell in the same row, and repeating can never get stuck by~(1). Since the grid is finite, some row or column eventually repeats, forming a closed loop of fractional cells. Adding $+\varepsilon$ and $-\varepsilon$ alternately around this loop preserves all row and column sums, and choosing the smallest $\varepsilon > 0$ at which some loop cell hits an integer strictly reduces the number of fractional cells!
+\end{enumerate}
+
+Figure~\ref{fig:rounding-2step} shows this loop-augmentation procedure finishing in two steps on a $3 \times 3$ grid.
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  % Step 0
+  \begin{scope}[shift={(0,0)}]
+    \draw[blue!22,line width=5pt,line join=round]
+      (1.7,-0.34)--(1.7,-1.02)--(0.34,-1.02)--(0.34,-1.7)--(1.02,-1.7)--(1.02,-0.34)--cycle;
+    \sgrid{0}{0}{{0,{-\tfrac{2}{3}},{\tfrac{2}{3}}},{{\tfrac{1}{3}},0,{-\tfrac{1}{3}}},{{-\tfrac{1}{3}},{\tfrac{2}{3}},{-\tfrac{1}{3}}}}
+    \node[font=\footnotesize,align=center] at (1.02,-2.72) {Start $W = R$ ($7$ fractional cells)\\Push $\varepsilon = \frac{1}{3}$ around\\the blue $6$-cell loop};
+  \end{scope}
+
+  \node at (3.37,-1.02) {$\Longrightarrow$};
+
+  % Step 1
+  \begin{scope}[shift={(4.7,0)}]
+    \draw[orange!25,line width=5pt,line join=round]
+      (1.02,-0.34)--(1.7,-0.34)--(1.7,-1.7)--(1.02,-1.7)--cycle;
+    \sgrid{0}{0}{{0,{-\tfrac{1}{3}},{\tfrac{1}{3}}},{0,0,0},{{0},{\tfrac{1}{3}},{-\tfrac{1}{3}}}}
+    \node[font=\footnotesize,align=center] at (1.02,-2.72) {After step 1 ($4$ fractional cells)\\Push $\varepsilon = \frac{1}{3}$ around\\the orange $4$-cell loop};
+  \end{scope}
+
+  \node at (8.07,-1.02) {$\Longrightarrow$};
+
+  % Step 2
+  \begin{scope}[shift={(9.4,0)}]
+    \sgrid{0}{0}{{0,0,0},{0,0,0},{0,0,0}}
+    \node[font=\footnotesize,align=center] at (1.02,-2.72) {After step 2: integer grid $Q$\\All cells integer in $[\floor{R},\ceil{R}]$,\\all row \& column sums $0$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Two-step trace of Theorem~\ref{thm:planar1}. Adding $-\frac{1}{3}$ at $(1,3), (2,1), (3,2)$ and $+\frac{1}{3}$ at $(2,3), (3,1), (1,2)$ along the blue $6$-cell loop turns three fractional entries into $0$ (middle); shifting by $\frac{1}{3}$ around the remaining orange $4$-cell loop eliminates all remaining fractions (right).}
+\label{fig:rounding-2step}
+\end{figure}
+
+\subsection{Complete Proof of Theorem~\ref{thm:planar1}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:planar1}]
+Maintain a rational $I \times J$ grid $W$, initialized to $W(i, j) := R(i, j)$ for all $(i, j)$, satisfying three invariants:
+\begin{enumerate}[label=(\roman*),nosep]
+  \item $\sum_{j=1}^{J} W(i, j) = 0$ for every row $i \in \{1, \dots, I\}$, and $\sum_{i=1}^{I} W(i, j) = 0$ for every column $j \in \{1, \dots, J\}$;
+  \item at every cell $(i, j)$ where $W(i, j) \in \Z$, one has $\floor{R(i, j)} \le W(i, j) \le \ceil{R(i, j)}$;
+  \item at every cell $(i, j)$ where $W(i, j) \notin \Z$ (called a \textbf{fractional cell}), $R(i, j)$ itself is non-integer and $\floor{R(i, j)} < W(i, j) < \ceil{R(i, j)}$.
+\end{enumerate}
+At initialization $W = R$, (i) holds by hypothesis, (ii) holds since $\floor{x} = x = \ceil{x}$ for $x \in \Z$, and (iii) holds since $\floor{x} < x < \ceil{x}$ for $x \notin \Z$. If $W$ has $0$ fractional cells, $Q := W$ satisfies~(a) and~(b). Assume therefore that $W$ has at least one fractional cell; we construct one augmentation preserving (i)--(iii) that strictly decreases the number of fractional cells.
+
+\medskip
+\noindent\textbf{Stage 1: Every row or column containing a fractional cell has at least two.}
+If row~$i$ contained a fractional cell $(i, j_0)$ while $W(i, j) \in \Z$ for all $j \neq j_0$, then (i) would give
+\[
+  W(i, j_0) \;=\; -\sum_{\substack{1 \le j \le J \\ j \neq j_0}} W(i, j) \;\in\; \Z,
+\]
+contradicting $W(i, j_0) \notin \Z$. The identical argument applies to every column.
+
+\medskip
+\noindent\textbf{Stage 2: Extracting a simple loop of fractional cells.}
+Pick any fractional cell $(r_1, c_1)$. By Stage~1, we may alternately choose a fractional cell $(r_{p}, c_{p-1})$ in column $c_{p-1}$ with $r_p \neq r_{p-1}$ and a fractional cell $(r_p, c_p)$ in row $r_p$ with $c_p \neq c_{p-1}$:
+\[
+  (r_1, c_1) \xrightarrow{\text{col}} (r_2, c_1) \xrightarrow{\text{row}} (r_2, c_2) \xrightarrow{\text{col}} (r_3, c_2) \xrightarrow{\text{row}} \cdots.
+\]
+Since there are only $I$ rows and $J$ columns, within at most $I + J + 1$ steps some row index or column index repeats for the \emph{first} time. Stop at the very first repeat:
+\begin{itemize}[nosep]
+  \item \emph{A horizontal step to $(r_b, c_b)$ repeats an earlier column $c_b = c_a$ ($1 \le a < b$):} Because $c_{a+1} \neq c_a$, we have $b \ge a + 2$, so $m := b - a \ge 2$. Reversing the walk from $(r_a, c_a)$ to $(r_b, c_b) = (r_b, c_a)$ by setting
+  \[
+    (\hat{r}_1, \hat{r}_2, \hat{r}_3, \dots, \hat{r}_m) := (r_a, r_b, r_{b-1}, \dots, r_{a+1}), \qquad
+    (\hat{c}_1, \hat{c}_2, \dots, \hat{c}_m) := (c_a, c_{b-1}, \dots, c_{a+1})
+  \]
+  gives $m$ pairwise distinct rows $\hat{r}_1, \dots, \hat{r}_m$ and $m$ pairwise distinct columns $\hat{c}_1, \dots, \hat{c}_m$ (as no index repeated prior to this step) such that, writing $\hat{r}_{m+1} := \hat{r}_1$, both $(\hat{r}_p, \hat{c}_p)$ and $(\hat{r}_{p+1}, \hat{c}_p)$ are fractional cells from the walk for every $p \in \{1, \dots, m\}$.
+  \item \emph{A vertical step to $(r_{b+1}, c_b)$ repeats an earlier row $r_{b+1} = r_a$ ($1 \le a \le b$):} Because $r_{b+1} \neq r_b$, we have $a < b$, so $m := b - a + 1 \ge 2$. Setting $(\hat{r}_1, \dots, \hat{r}_m) := (r_a, \dots, r_b)$ and $(\hat{c}_1, \dots, \hat{c}_m) := (c_a, \dots, c_b)$ directly gives $m$ distinct rows and $m$ distinct columns with $(\hat{r}_p, \hat{c}_p)$ and $(\hat{r}_{p+1}, \hat{c}_p)$ ($\hat{r}_{m+1} := \hat{r}_1 = r_{b+1}$) all fractional cells.
+\end{itemize}
+
+\medskip
+\noindent\textbf{Stage 3: Shifting around the loop and termination.}
+Partition the $2m$ distinct fractional cells of the loop into $m$ ``plus cells'' $(\hat{r}_p, \hat{c}_p)$ and $m$ ``minus cells'' $(\hat{r}_{p+1}, \hat{c}_p)$ ($1 \le p \le m$). By invariant~(iii), all $2m$ slack quantities
+\[
+  \alpha_p := \ceil{R(\hat{r}_p, \hat{c}_p)} - W(\hat{r}_p, \hat{c}_p) > 0, \qquad
+  \beta_p := W(\hat{r}_{p+1}, \hat{c}_p) - \floor{R(\hat{r}_{p+1}, \hat{c}_p)} > 0
+\]
+are strictly positive rationals, so $\varepsilon := \min\{\alpha_1, \dots, \alpha_m, \beta_1, \dots, \beta_m\} \in \Q$ satisfies $\varepsilon > 0$. Define $W'$ by setting $W'(\hat{r}_p, \hat{c}_p) := W(\hat{r}_p, \hat{c}_p) + \varepsilon$, $W'(\hat{r}_{p+1}, \hat{c}_p) := W(\hat{r}_{p+1}, \hat{c}_p) - \varepsilon$, and $W'(i, j) := W(i, j)$ elsewhere.
+\begin{itemize}[nosep]
+  \item \emph{Invariant~(i):} Each row $\hat{r}_p$ and each column $\hat{c}_p$ contains one $+\varepsilon$ and one $-\varepsilon$, leaving all row and column sums equal to~$0$.
+  \item \emph{Invariants~(ii)--(iii):} On each plus cell, $0 < \varepsilon \le \alpha_p$ gives
+  \[
+    \floor{R(\hat{r}_p, \hat{c}_p)} < W(\hat{r}_p, \hat{c}_p) < W'(\hat{r}_p, \hat{c}_p) \le \ceil{R(\hat{r}_p, \hat{c}_p)}.
+  \]
+  Because no integer lies strictly between $\floor{R(\hat{r}_p, \hat{c}_p)}$ and $\ceil{R(\hat{r}_p, \hat{c}_p)} = \floor{R(\hat{r}_p, \hat{c}_p)} + 1$, equality on the right makes $W'$ an integer satisfying~(ii), while strict inequality keeps it fractional satisfying~(iii). Symmetrically, on each minus cell,
+  \[
+    \floor{R(\hat{r}_{p+1}, \hat{c}_p)} \le W'(\hat{r}_{p+1}, \hat{c}_p) < W(\hat{r}_{p+1}, \hat{c}_p) < \ceil{R(\hat{r}_{p+1}, \hat{c}_p)}.
+  \]
+  \item \emph{Termination:} No integer cell was modified, while at least one loop cell attaining $\varepsilon$ hits $\floor{R}$ or $\ceil{R}$ and becomes an integer. Thus the count of fractional cells drops by at least $1$ per step, reaching $0$ in at most $I J$ steps. \qedhere
+\end{itemize}
+\end{proof}
+
+% =============================================================================
+\section{[Standalone Module II] Safe Two-Layer Transfer}\label{sec:planar2}
+% =============================================================================
+
+\begin{standalonebox}{How to Read This Section Independently}
+Like Section~\ref{sec:planar1}, this section is \textbf{completely self-contained} and can be read without reading Sections~\ref{sec:intro}--\ref{sec:planar1}. It deals solely with two $I \times J$ integer grids $A$ and $B$ and proves Theorem~\ref{thm:planar2}.
+\end{standalonebox}
+
+\subsection{Definitions and Statement of the Goal}
+
+Let $I \ge 1$ and $J \ge 1$ be integers, and let $A$ and $B$ be two $I \times J$ grids of integers $A(i, j), B(i, j) \in \Z$ ($1 \le i \le I$, $1 \le j \le J$).
+
+\begin{definition}[$2 \times 2$ basic operation between $(A, B)$]\label{def:2d-op}
+Choose two distinct rows $i_1, i_2 \in \{1, \dots, I\}$ ($i_1 \neq i_2$) and two distinct columns $j_1, j_2 \in \{1, \dots, J\}$ ($j_1 \neq j_2$). The associated \textbf{$2 \times 2$ basic operation between $(A, B)$} modifies only the four positions $(i_1, j_1), (i_1, j_2), (i_2, j_1), (i_2, j_2)$:
+\begin{itemize}[nosep]
+  \item in $A$: add $+1$ to $(i_1, j_1)$ and $(i_2, j_2)$, and add $-1$ to $(i_1, j_2)$ and $(i_2, j_1)$;
+  \item in $B$: add $-1$ to $(i_1, j_1)$ and $(i_2, j_2)$, and add $+1$ to $(i_1, j_2)$ and $(i_2, j_1)$,
+\end{itemize}
+leaving all other positions unchanged. Notice that at \emph{every} position $(i, j)$, the sum $A(i, j) + B(i, j)$ is completely unchanged by this operation.
+\end{definition}
+
+\begin{goalbox}{Goal of Section~\ref{sec:planar2} (Restatement of Theorem~\ref{thm:planar2})}
+Let $A, B$ be $I \times J$ integer grids, and let $\Delta$ be an $I \times J$ grid with entries $\Delta(i, j) \in \{-1, 0, +1\}$ such that:
+\begin{enumerate}[label=(\alph*),nosep]
+  \item $\sum_{j=1}^{J} \Delta(i, j) = 0$ for every row $i \in \{1, \dots, I\}$, and $\sum_{i=1}^{I} \Delta(i, j) = 0$ for every column $j \in \{1, \dots, J\}$;
+  \item for every position $(i, j) \in \{1, \dots, I\} \times \{1, \dots, J\}$,
+  \begin{gather*}
+    A(i, j) \ge -1, \qquad B(i, j) \ge -1, \qquad A(i, j) + B(i, j) \ge -1, \\
+    A(i, j) + \Delta(i, j) \ge -1, \qquad B(i, j) - \Delta(i, j) \ge -1.
+  \end{gather*}
+\end{enumerate}
+Then there exists a finite sequence of at most $\frac{1}{2} I J$ basic $2 \times 2$ operations between $(A, B)$ transforming $(A(i, j), B(i, j))$ into $(A(i, j) + \Delta(i, j),\, B(i, j) - \Delta(i, j))$ at all positions $(i, j)$, such that after every individual operation both grids remain $\ge -1$ at every position $(i, j)$.
+\end{goalbox}
+
+\subsection{Intuitive Idea and Numerical Example of Detour-Order Selection}
+
+We solve this two-grid puzzle in two stages:
+\begin{enumerate}[nosep]
+  \item \textbf{Decompose $\Delta$ into cell-disjoint alternating cycles:} Because $\Delta(i, j) \in \{-1, 0, +1\}$ has zero row and column sums, every row and every column has equally many $+1$'s and $-1$'s. Walking $+1 \xrightarrow{\text{col}} -1 \xrightarrow{\text{row}} +1 \to \cdots$ extracts an \textbf{alternating cycle} (Figure~\ref{fig:delta-loops}), and subtracting it leaves a smaller $\{-1, 0, +1\}$ grid with zero row and column sums. Because the resulting cycles do not overlap on any nonzero cell, executing them one by one changes each cell at most once (from its initial value to its final value) and preserves $A(i, j) + B(i, j)$, keeping all five inequalities of~(b) intact between cycles.
+  \item \textbf{Split each long cycle via an off-cycle detour cell, decrementing the $\ge 0$ side first:} A $4$-cell cycle is a single $2 \times 2$ basic operation. A cycle $C$ of $2m \ge 6$ cells is split across an off-cycle detour cell $(r_1, c_2)$ into a $4$-cell cycle $C_1$ and a $2(m-1)$-cell cycle $C_2$ with $C_1(r_1, c_2) = -1$ and $C_2(r_1, c_2) = +1$. Since $A(r_1, c_2) + B(r_1, c_2) \ge -1$, at least one of $A(r_1, c_2) \ge 0$ or $B(r_1, c_2) \ge 0$ holds; Figure~\ref{fig:chord-numeric} shows concretely how $A(1, 1) = -1, B(1, 1) = 0$ forces $C_2$ to run before $C_1$ so that $-2$ never appears.
+\end{enumerate}
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[scale=0.95]
+  \begin{scope}[shift={(0,0)}]
+    \draw[blue!22,line width=5pt,line join=round]
+      (0.34,-0.34)--(0.34,-1.02)--(1.7,-1.02)--(1.7,-1.7)--(1.02,-1.7)--(1.02,-0.34)--cycle;
+    \sgrid{0}{0}{{+1,-1,0,0},{-1,0,+1,0},{0,+1,-1,0}}
+    \node[below,font=\footnotesize] at (1.36,-2.12) {A single $6$-cell alternating cycle};
+  \end{scope}
+
+  \begin{scope}[shift={(6.4,0)}]
+    \draw[blue!22,line width=5pt,line join=round]
+      (0.34,-0.34)--(0.34,-1.02)--(1.02,-1.02)--(1.02,-0.34)--cycle;
+    \draw[green!55!black,opacity=0.28,line width=5pt,line join=round]
+      (1.7,-1.02)--(1.7,-1.7)--(2.38,-1.7)--(2.38,-1.02)--cycle;
+    \sgrid{0}{0}{{+1,-1,0,0},{-1,+1,+1,-1},{0,0,-1,+1}}
+    \node[below,font=\footnotesize] at (1.36,-2.12) {A grid $\Delta$ splitting into two disjoint $4$-cell cycles};
+  \end{scope}
+\end{tikzpicture}
+\caption{Every zero-line-sum grid $\Delta$ with entries in $\{-1, 0, +1\}$ decomposes into pairwise cell-disjoint alternating cycles.}
+\label{fig:delta-loops}
+\end{figure}
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  % Initial
+  \node[font=\footnotesize\bfseries] at (0.96,0.45) {Initial $(A, B)$};
+  \node[left,font=\footnotesize] at (-0.1,-0.96) {Grid $A$};
+  \fill[orange!20] (0,0) rectangle (0.64,-0.64);
+  \tgrid{0}{0}{{-1,1,0},{0,0,1},{1,0,0}}
+  \draw[orange!85!black,very thick] (0,0) rectangle (0.64,-0.64);
+
+  \node[left,font=\footnotesize] at (-0.1,-3.36) {Grid $B$};
+  \fill[orange!20] (0,-2.4) rectangle (0.64,-3.04);
+  \tgrid{0}{-2.4}{{0,0,1},{1,0,0},{0,1,0}}
+  \draw[orange!85!black,very thick] (0,-2.4) rectangle (0.64,-3.04);
+
+  % Arrow 1
+  \draw[-{Stealth},thick] (2.2,-2.16) -- (4.3,-2.16)
+    node[midway,above,font=\footnotesize]{\textbf{Run $C_2$ first!}}
+    node[midway,below,font=\scriptsize,align=center]{($B(1,1)=0 \ge 0$\\gets $-1$)};
+
+  % Mid
+  \node[font=\footnotesize\bfseries] at (5.56,0.45) {After 1st op (all $\ge -1$)};
+  \tgrid{4.6}{0}{{0,0,0},{0,0,1},{0,1,0}}
+  \draw[orange!85!black,very thick] (4.6,0) rectangle (5.24,-0.64);
+
+  \tgrid{4.6}{-2.4}{{-1,1,1},{1,0,0},{1,0,0}}
+  \draw[orange!85!black,very thick] (4.6,-2.4) rectangle (5.24,-3.04);
+
+  % Arrow 2
+  \draw[-{Stealth},thick] (6.8,-2.16) -- (8.9,-2.16)
+    node[midway,above,font=\footnotesize]{Then run $C_1$}
+    node[midway,below,font=\scriptsize,align=center]{(rows $1,2$,\\cols $3,1$)};
+
+  % Final
+  \node[font=\footnotesize\bfseries] at (10.16,0.45) {After 2nd op (target)};
+  \tgrid{9.2}{0}{{-1,1,1},{1,0,0},{0,1,0}}
+  \tgrid{9.2}{-2.4}{{0,0,0},{0,0,1},{1,0,0}}
+\end{tikzpicture}
+\caption{Executing the $6$-cell cycle $C$ of Figure~\ref{fig:idea-chord} when the detour cell $(1, 1)$ (orange box) has $A(1, 1) = -1$ and $B(1, 1) = 0$. Running $C_1$ first would drop $A(1, 1)$ to $-2$, whereas $A(1, 1) + B(1, 1) = -1 \ge -1$ forces $B(1, 1) \ge 0$, so running $C_2$ (rows $1, 3$, columns $1, 2$) first safely passes through $(0, -1)$ at $(1, 1)$.}
+\label{fig:chord-numeric}
+\end{figure}
+
+\subsection{Complete Proof of Theorem~\ref{thm:planar2}}
+
+\begin{definition}[Simple alternating cycle of length $2m$]\label{def:alt-cycle}
+Let $m \ge 2$ be an integer. Given $m$ pairwise distinct row indices $r_1, r_2, \dots, r_m \in \{1, \dots, I\}$ and $m$ pairwise distinct column indices $c_1, c_2, \dots, c_m \in \{1, \dots, J\}$ (with the convention $r_{m+1} := r_1$), the associated \textbf{simple alternating cycle of length $2m$} is the $I \times J$ grid $C$ defined by
+\[
+  C(r_p, c_p) := +1, \qquad C(r_{p+1}, c_p) := -1 \qquad (p = 1, 2, \dots, m)
+\]
+and $C(i, j) := 0$ at all remaining $I J - 2m$ positions. Clearly $\sum_{j=1}^{J} C(i, j) = 0$ for all $i$ and $\sum_{i=1}^{I} C(i, j) = 0$ for all $j$.
+\end{definition}
+
+\begin{lemma}[Cell-disjoint alternating cycle decomposition]\label{lem:disjoint-cycles}
+Every $I \times J$ grid $\Delta$ with entries $\Delta(i, j) \in \{-1, 0, +1\}$ satisfying $\sum_{j=1}^{J} \Delta(i, j) = 0$ ($\forall i$) and $\sum_{i=1}^{I} \Delta(i, j) = 0$ ($\forall j$) can be written as a sum
+\[
+  \Delta(i, j) \;=\; \sum_{u=1}^{q} C^{(u)}(i, j) \qquad (\forall (i, j) \in \{1, \dots, I\} \times \{1, \dots, J\})
+\]
+of $q \ge 0$ simple alternating cycles $C^{(1)}, \dots, C^{(q)}$ (of lengths $2m_1, \dots, 2m_q$ with $m_u \ge 2$) that are \textbf{pairwise cell-disjoint}: at every position $(i, j)$, at most one $C^{(u)}(i, j)$ is nonzero (and when nonzero it equals $\Delta(i, j)$). In particular, $\sum_{u=1}^{q} 2m_u \le I J$.
+\end{lemma}
+\begin{proof}
+Maintain a residual grid $D$, initialized to $D(i, j) := \Delta(i, j)$. If $D(i, j) = 0$ everywhere, $q = 0$ works. Suppose $D$ has a nonzero entry. Because row sums are $0$, any row with a $-1$ also has a $+1$, so some cell $(\tilde{r}_1, \tilde{c}_1)$ has $D(\tilde{r}_1, \tilde{c}_1) = +1$. Since $D$ has entries in $\{-1, 0, +1\}$ and zero column and row sums, any column containing $+1$ also contains $-1$ (necessarily in a different row), and any row containing $-1$ also contains $+1$ (necessarily in a different column). Walking alternately by choosing $\tilde{r}_{p+1} \neq \tilde{r}_p$ with $D(\tilde{r}_{p+1}, \tilde{c}_p) = -1$ and then $\tilde{c}_{p+1} \neq \tilde{c}_p$ with $D(\tilde{r}_{p+1}, \tilde{c}_{p+1}) = +1$ must repeat a previously visited row or column within $I + J + 1$ steps. Stopping at the very first repeat:
+\begin{itemize}[nosep]
+  \item \emph{First repeat is a row $\tilde{r}_{b+1} = \tilde{r}_a$ ($1 \le a \le b$):} Since $\tilde{r}_{b+1} \neq \tilde{r}_b$, $a < b$ and $m := b - a + 1 \ge 2$. Taking $(r_1, \dots, r_m) := (\tilde{r}_a, \dots, \tilde{r}_b)$ and $(c_1, \dots, c_m) := (\tilde{c}_a, \dots, \tilde{c}_b)$ yields a simple alternating cycle $C^{(1)}$ of length $2m$ with $D(r_p, c_p) = +1$ and $D(r_{p+1}, c_p) = -1$ for all $1 \le p \le m$.
+  \item \emph{First repeat is a column $\tilde{c}_b = \tilde{c}_a$ ($1 \le a < b$):} Here $D(\tilde{r}_b, \tilde{c}_a) = D(\tilde{r}_b, \tilde{c}_b) = +1$ whereas $D(\tilde{r}_{a+1}, \tilde{c}_a) = -1$, so $\tilde{r}_b \neq \tilde{r}_{a+1}$ and $m := b - a \ge 2$. Taking $(r_1, \dots, r_m) := (\tilde{r}_{a+1}, \tilde{r}_{a+2}, \dots, \tilde{r}_b)$ and $(c_1, \dots, c_{m-1}, c_m) := (\tilde{c}_{a+1}, \dots, \tilde{c}_{b-1}, \tilde{c}_a)$ gives $m$ distinct rows and $m$ distinct columns satisfying $D(r_p, c_p) = +1$ and $D(r_{p+1}, c_p) = -1$ for all $1 \le p \le m$ (at $p = m$, $D(r_m, c_m) = D(\tilde{r}_b, \tilde{c}_b) = +1$ and $D(r_1, c_m) = D(\tilde{r}_{a+1}, \tilde{c}_a) = -1$).
+\end{itemize}
+Replacing $D$ by $D' := D - C^{(1)}$ zeroes out those $2m \ge 4$ positions while leaving all other positions untouched, preserving $D'(i, j) \in \{-1, 0, +1\}$ and zero row and column sums. Repeating until $D = 0$ extracts pairwise cell-disjoint cycles $C^{(1)}, \dots, C^{(q)}$ with $\sum_{u=1}^{q} 2m_u \le I J$.
+\end{proof}
+
+\begin{lemma}[Safe decomposition of a single alternating cycle]\label{lem:single-cycle-split}
+Let $A, B$ be $I \times J$ integer grids, let $C$ be a simple alternating cycle of length $2m$ ($m \ge 2$), and suppose that for all $(i, j) \in \{1, \dots, I\} \times \{1, \dots, J\}$,
+\begin{gather*}
+  A(i, j) \ge -1, \qquad B(i, j) \ge -1, \qquad A(i, j) + B(i, j) \ge -1, \\
+  A(i, j) + C(i, j) \ge -1, \qquad B(i, j) - C(i, j) \ge -1.
+\end{gather*}
+Then $m - 1$ basic $2 \times 2$ operations between $(A, B)$ transform $(A(i, j), B(i, j))$ into $(A(i, j) + C(i, j),\, B(i, j) - C(i, j))$ while keeping both grids $\ge -1$ at every position after every operation.
+\end{lemma}
+\begin{proof}
+We proceed by induction on $m \ge 2$. Let $r_1, \dots, r_m$ and $c_1, \dots, c_m$ be the distinct rows and distinct columns of $C$ as in Definition~\ref{def:alt-cycle}.
+
+\medskip
+\noindent\textbf{Base case ($m = 2$, length $4$).}
+Here $C(r_1, c_1) = C(r_2, c_2) = +1$ and $C(r_1, c_2) = C(r_2, c_1) = -1$ (all other entries $0$), so the single ($2 - 1 = 1$) basic $2 \times 2$ operation on rows $(r_1, r_2)$ and columns $(c_1, c_2)$ produces $(A + C, B - C)$, which is $\ge -1$ everywhere by hypothesis.
+
+\medskip
+\noindent\textbf{Inductive step ($m \ge 3$).}
+Assume the lemma holds for all cycles of half-length $\le m - 1$, and examine the \textbf{detour position} $(r_1, c_2)$. In row $r_1$, the only nonzero entries of $C$ lie in columns $c_1$ and $c_m$; since $m \ge 3$ and $c_1, c_2, \dots, c_m$ are pairwise distinct, $c_2 \notin \{c_1, c_m\}$, whence $C(r_1, c_2) = 0$. Define two shorter simple alternating cycles $C_1$ and $C_2$ (cf.\ Figure~\ref{fig:idea-chord}):
+\begin{itemize}[nosep]
+  \item $C_1$ of length $4$ (half-length $2$) on rows $(r_1, r_2)$ and columns $(c_1, c_2)$:
+        $C_1(r_1, c_1) = +1$, $C_1(r_2, c_1) = -1$, $C_1(r_2, c_2) = +1$, $C_1(r_1, c_2) = -1$, and $0$ elsewhere.
+  \item $C_2$ of length $2(m - 1)$ (half-length $m - 1$) on the $m - 1$ distinct rows $(r_1, r_3, r_4, \dots, r_m)$ and $m - 1$ distinct columns $(c_2, c_3, \dots, c_m)$:
+        $C_2(r_1, c_2) = +1$, $C_2(r_3, c_2) = -1$, and $C_2(r_p, c_p) = +1$, $C_2(r_{p+1}, c_p) = -1$ for $3 \le p \le m$ (with $r_{m+1} := r_1$), and $0$ elsewhere.
+\end{itemize}
+Let us check $C_1(i, j) + C_2(i, j) = C(i, j)$ for every $(i, j)$: at $(r_1, c_2)$, $(-1) + (+1) = 0 = C(r_1, c_2)$; at $(r_1, c_1), (r_2, c_1), (r_2, c_2)$, $C_2$ vanishes (neither row $r_2$ nor column $c_1$ belongs to $C_2$) and $C_1$ matches $C$; at $(r_3, c_2)$ and $(r_p, c_p), (r_{p+1}, c_p)$ for $3 \le p \le m$, $C_1$ vanishes (every such position has row in $\{r_3, \dots, r_m\}$ or column in $\{c_3, \dots, c_m\}$) and $C_2$ matches $C$; everywhere else $C_1 = C_2 = C = 0$.
+
+Now inspect the integers $A(r_1, c_2) \ge -1$ and $B(r_1, c_2) \ge -1$. Since $A(r_1, c_2) + B(r_1, c_2) \ge -1$, if $A(r_1, c_2) = -1$ then $(-1) + B(r_1, c_2) \ge -1$ forces $B(r_1, c_2) \ge 0$. Choose the execution order $(C_{\mathrm{first}}, C_{\mathrm{second}})$ by:
+\begin{itemize}[nosep]
+  \item \textbf{Case 1 ($A(r_1, c_2) \ge 0$):} set $C_{\mathrm{first}} := C_1$ and $C_{\mathrm{second}} := C_2$.
+  \item \textbf{Case 2 ($A(r_1, c_2) = -1$, hence $B(r_1, c_2) \ge 0$):} set $C_{\mathrm{first}} := C_2$ and $C_{\mathrm{second}} := C_1$.
+\end{itemize}
+Define the intermediate grids $A'(i, j) := A(i, j) + C_{\mathrm{first}}(i, j)$ and $B'(i, j) := B(i, j) - C_{\mathrm{first}}(i, j)$. We verify $A'(i, j) \ge -1$, $B'(i, j) \ge -1$, and $A'(i, j) + B'(i, j) \ge -1$ at all $(i, j)$:
+\begin{enumerate}[nosep]
+  \item Pointwise sums are invariant: $A'(i, j) + B'(i, j) = A(i, j) + B(i, j) \ge -1$.
+  \item At $(r_1, c_2)$: in Case~1, $C_1(r_1, c_2) = -1$ gives $A'(r_1, c_2) = A(r_1, c_2) - 1 \ge 0 - 1 = -1$ and $B'(r_1, c_2) = B(r_1, c_2) + 1 \ge -1 + 1 = 0 \ge -1$; in Case~2, $C_2(r_1, c_2) = +1$ gives $A'(r_1, c_2) = -1 + 1 = 0 \ge -1$ and $B'(r_1, c_2) = B(r_1, c_2) - 1 \ge 0 - 1 = -1$.
+  \item At every $(i, j) \neq (r_1, c_2)$, we have $C_{\mathrm{first}}(i, j) \in \{0, C(i, j)\}$, so $(A'(i, j), B'(i, j))$ equals $(A(i, j), B(i, j))$ or $(A(i, j) + C(i, j),\, B(i, j) - C(i, j))$, both at least $(-1, -1)$ by hypothesis.
+\end{enumerate}
+Because $A'(i, j) + C_{\mathrm{second}}(i, j) = A(i, j) + C(i, j) \ge -1$ and $B'(i, j) - C_{\mathrm{second}}(i, j) = B(i, j) - C(i, j) \ge -1$, both transitions $(A, B) \xrightarrow{C_{\mathrm{first}}} (A', B')$ and $(A', B') \xrightarrow{C_{\mathrm{second}}} (A + C, B - C)$ satisfy all five hypotheses of the lemma. By the base case (for $C_1$, $1$ operation) and the induction hypothesis (for $C_2$, $(m - 1) - 1 = m - 2$ operations), concatenating the two sequences gives $1 + (m - 2) = m - 1$ safe $2 \times 2$ operations.
+\end{proof}
+
+\begin{proof}[Completion of the proof of Theorem~\ref{thm:planar2}]
+Decompose $\Delta(i, j) = \sum_{u=1}^{q} C^{(u)}(i, j)$ into pairwise cell-disjoint alternating cycles of lengths $2m_1, \dots, 2m_q$ via Lemma~\ref{lem:disjoint-cycles}, and define for $0 \le p \le q$
+\[
+  A^{(p)}(i, j) := A(i, j) + \sum_{u=1}^{p} C^{(u)}(i, j), \qquad
+  B^{(p)}(i, j) := B(i, j) - \sum_{u=1}^{p} C^{(u)}(i, j).
+\]
+By disjointness, for every $p$ and $(i, j)$, the partial sum $\sum_{u=1}^{p} C^{(u)}(i, j)$ is either $0$ or $\Delta(i, j)$; hence $(A^{(p)}(i, j), B^{(p)}(i, j))$ equals $(A(i, j), B(i, j))$ or $(A(i, j) + \Delta(i, j),\, B(i, j) - \Delta(i, j))$, both at least $(-1, -1)$, while $A^{(p)}(i, j) + B^{(p)}(i, j) = A(i, j) + B(i, j) \ge -1$. Applying Lemma~\ref{lem:single-cycle-split} to $(A^{(p-1)}, B^{(p-1)})$ and $C^{(p)}$ for $p = 1, \dots, q$ in turn yields a total of
+\[
+  \sum_{p=1}^{q} (m_p - 1) \;\le\; \frac{1}{2} \sum_{p=1}^{q} 2m_p \;\le\; \frac{1}{2} I J
+\]
+safe $2 \times 2$ basic operations transforming $(A, B)$ into $(A + \Delta, B - \Delta)$.
+\end{proof}
+
+\textbf{With Theorems~\ref{thm:planar1} and~\ref{thm:planar2} established, the proof of Theorem~\ref{thm:main} is completely finished.}
+
+% =============================================================================
+\section{Worked Examples, Sharpness, and Structural Obstructions}\label{sec:examples-obstructions}
+% =============================================================================
+
+\subsection{Worked Trace 1: Resolving the Stuck $3 \times 3 \times 2$ Pair in Two Moves}
+
+Let us run the algorithm of Sections~\ref{sec:assembly}--\ref{sec:planar2} on the $3 \times 3 \times 2$ tables $X, Y$ of Example~\ref{ex:stuck} (Figure~\ref{fig:stuck}), which admitted no nonnegative basic move:
+\begin{enumerate}[nosep]
+  \item \textbf{Cumulative differences and threshold times:} Since $K = 2$, the only internal cut is $\ell = 1$, where $P_1(i, j) = Y(i, j, 1) - X(i, j, 1)$ has $+1$ at $(1, 3), (2, 1), (3, 2)$, $-1$ at $(1, 2), (2, 3), (3, 1)$, and $0$ on the diagonal. All nonzero entries have $|P_1(i, j)| = 1$, so Definition~\ref{def:thresholds} gives just $t_0 = 0 < t_1 = 1$ ($M = 1$) with midpoint $t^* = \frac{1}{2}$.
+  \item \textbf{Cycle decomposition and detour order:} Here $\Delta(i, j) = P_1(i, j)$ is a single $6$-cell alternating cycle $C$ on rows $(r_1, r_2, r_3) = (1, 2, 3)$ and columns $(c_1, c_2, c_3) = (3, 1, 2)$---the exact cycle of Figure~\ref{fig:idea-chord}! Its detour cell is $(r_1, c_2) = (1, 1)$, where $A(1, 1) = X(1, 1, 1) = 0 \ge 0$ and $B(1, 1) = X(1, 1, 2) = 0$. Case~1 of Lemma~\ref{lem:single-cycle-split} executes $C_1$ (rows $1, 2$, columns $3, 1$) first and $C_2$ (rows $1, 3$, columns $1, 2$) second, connecting $X$ to $Y$ in two basic moves (Figure~\ref{fig:solve-stuck}).
+\end{enumerate}
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  \node[font=\small\bfseries] at (0.96,0.45) {Start $X$};
+  \node[left,font=\footnotesize] at (-0.1,-0.96) {Layer $1$};
+  \tgrid{0}{0}{{0,1,0},{0,0,1},{1,0,0}}
+  \node[left,font=\footnotesize] at (-0.1,-3.36) {Layer $2$};
+  \tgrid{0}{-2.4}{{0,0,1},{1,0,0},{0,1,0}}
+
+  \draw[-{Stealth},thick] (2.15,-2.16) -- (4.55,-2.16)
+    node[midway,above,font=\footnotesize]{Move 1 ($C_1$)}
+    node[midway,below,font=\scriptsize,align=center]{rows $1,2$, cols $3,1$\\layers $1,2$};
+
+  \node[font=\small\bfseries] at (5.76,0.45) {After Move 1 (all $\ge -1$)};
+  \tgrid{4.8}{0}{{-1,1,1},{1,0,0},{1,0,0}}
+  \tgrid{4.8}{-2.4}{{1,0,0},{0,0,1},{0,1,0}}
+
+  \draw[-{Stealth},thick] (6.95,-2.16) -- (9.35,-2.16)
+    node[midway,above,font=\footnotesize]{Move 2 ($C_2$)}
+    node[midway,below,font=\scriptsize,align=center]{rows $1,3$, cols $1,2$\\layers $1,2$};
+
+  \node[font=\small\bfseries] at (10.56,0.45) {Target $Y$};
+  \tgrid{9.6}{0}{{0,0,1},{1,0,0},{0,1,0}}
+  \tgrid{9.6}{-2.4}{{0,1,0},{0,0,1},{1,0,0}}
+\end{tikzpicture}
+\caption{Two-move $-1$-safe trajectory connecting the $3 \times 3 \times 2$ pair of Example~\ref{ex:stuck}. Move~1 temporarily sets cell $(1, 1, 1)$ to $-1$ (shaded red), unlocking the table; Move~2 restores $(1, 1, 1)$ to $0$ and reaches $Y$.}
+\label{fig:solve-stuck}
+\end{figure}
+\FloatBarrier
+
+Example~\ref{ex:stuck} immediately records the optimality of the lower bound $-1$:
 
 \begin{proposition}[Sharpness of the $-1$ bound]\label{prop:sharp}
-There exist distinct $2 \times 3 \times 3$ tables $X, Y \in \Z_{\ge 0}^{2 \times 3 \times 3}$ with identical two-way margins such that $X$ admits no nonnegative $2 \times 2 \times 2$ basic move (i.e., $X + M \notin \Z_{\ge 0}^{2 \times 3 \times 3}$ for all $M \in \B_{2,3,3}$). Thus no uniform lower bound strictly greater than $-1$ suffices among integer tables.
+There exist distinct nonnegative $3 \times 3 \times 2$ tables $X, Y$ (and, by axis permutation, $2 \times 3 \times 3$ tables) with identical two-way sums such that every basic move from $X$ creates a $-1$ cell. Consequently, no uniform integer lower bound strictly greater than $-1$ suffices to connect all three-way fibers via basic moves.
 \end{proposition}
 \begin{proof}
-Define the $3 \times 3$ layers $(X_1, X_2)$ and $(Y_1, Y_2)$ by
-\[
-  X_1 = \begin{pmatrix} 0 & 1 & 0 \\ 0 & 0 & 1 \\ 1 & 0 & 0 \end{pmatrix}, \quad
-  X_2 = \begin{pmatrix} 0 & 0 & 1 \\ 1 & 0 & 0 \\ 0 & 1 & 0 \end{pmatrix}, \qquad
-  Y_1 = X_2, \quad Y_2 = X_1.
-\]
-Clearly $X \neq Y$, both have all row and column sums equal to $1$ in each layer, and $X_1 + X_2 = Y_1 + Y_2$ has $0$ on the main diagonal and $1$ off the diagonal. Any basic move $M \in \B_{2,3,3}$ restricts on layer~$1$ to a $2 \times 2$ submatrix with two $+1$ entries and two $-1$ entries. Yet every $2 \times 2$ submatrix of $X_1$ contains at most one $+1$ entry (as $X_1$ is a permutation matrix), so subtracting $1$ from two cells of a $2 \times 2$ submatrix of $X_1$ necessarily produces $-1$.
+This was proved directly in Example~\ref{ex:stuck}.
 \end{proof}
 
-In small examples, one can often connect $X$ and $Y$ through a \emph{single} signed intermediate table $Z \in \Fbar_{A,b}$ whose cellwise layer-transfer distance $\tau_{ij}(U, V) := \frac{1}{2} \sum_{k=1}^K |V_{ijk} - U_{ijk}|$ to both $X$ and $Y$ is at most $1$. Our next proposition shows that even when $\tau_{ij}(X, Y) = 2$ everywhere, such a single common midpoint need not exist.
+\subsection{Worked Trace 2: A $2 \times 2 \times 2$ Example Requiring Threshold Time $t_1 = \frac{1}{2}$}
 
-\begin{proposition}[Non-existence of a common signed midpoint]\label{prop:no-midpoint}
-There exist $5 \times 5 \times 5$ tables $X, Y \in \Z_{\ge 0}^{5 \times 5 \times 5}$ with all three two-way margins identically equal to $2$ and $\tau_{ij}(X, Y) = 2$ for every $(i, j) \in [5]^2$, such that no integer table $Z \in \Z^{5 \times 5 \times 5}$ (even allowing arbitrarily negative entries) has identical two-way margins and satisfies $\tau_{ij}(X, Z) \le 1$ and $\tau_{ij}(Z, Y) \le 1$ for all $(i, j) \in [5]^2$. Nevertheless, $X$ and $Y$ are connected by a $-1$-safe basic-move path.
+Consider $I = J = K = 2$, where layers $k = 1, 2$ of $X$ and $Y$ and the cumulative difference $P_1(i, j) = Y(i, j, 1) - X(i, j, 1)$ are shown below:
+\begin{center}
+\begin{tikzpicture}[scale=0.88]
+  \node at (-0.48,-0.64) {$X:$};
+  \tgrid{0}{0}{{2,0},{0,2}}
+  \tgrid{1.7}{0}{{0,2},{2,0}}
+  \node[above,font=\scriptsize] at (0.64,0.03) {Layer $1$};
+  \node[above,font=\scriptsize] at (2.34,0.03) {Layer $2$};
+
+  \node at (4.05,-0.64) {$Y:$};
+  \tgrid{4.55}{0}{{0,2},{2,0}}
+  \tgrid{6.25}{0}{{2,0},{0,2}}
+  \node[above,font=\scriptsize] at (5.19,0.03) {Layer $1$};
+  \node[above,font=\scriptsize] at (6.89,0.03) {Layer $2$};
+
+  \node at (8.95,-0.64) {$P_1(i, j):$};
+  \begin{scope}[shift={(10.0,0)}]
+    \fill[red!18] (0,0) rectangle (0.64,-0.64);
+    \fill[red!18] (0.64,-0.64) rectangle (1.28,-1.28);
+    \draw[black!75] (0,0) grid[step=0.64] (1.28,-1.28);
+    \node[font=\small] at (0.32,-0.32) {$-2$};
+    \node[font=\small] at (0.96,-0.32) {$2$};
+    \node[font=\small] at (0.32,-0.96) {$2$};
+    \node[font=\small] at (0.96,-0.96) {$-2$};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+Because $|P_1(i, j)| = 2$, Definition~\ref{def:thresholds} produces three threshold times $t_0 = 0 < t_1 = \frac{1}{2} < t_2 = 1$. At $t_1 = \frac{1}{2}$, $\frac{1}{2} P_1(i, j) \in \{-1, +1\} \subset \Z$ forces the unique midpoint rounding $Q^{(1)}_1(i, j) = \frac{1}{2} P_1(i, j)$, whose waypoint table $Z_{Q^{(1)}}$ has $1$ in all eight cells. Both interval differences $Q^{(1)}_1(i, j) - Q^{(0)}_1(i, j)$ and $Q^{(2)}_1(i, j) - Q^{(1)}_1(i, j)$ have entries in $\{-1, +1\}$ (rather than $\pm 2$) and execute in one basic move each, connecting $X \to Z_{Q^{(1)}} \to Y$ in two moves.
+
+\subsection{A $5 \times 5 \times 5$ Fiber With No Single Common Signed Waypoint}
+
+In small examples, a single intermediate table often lies within unit transfer distance of both $X$ and $Y$. For two $I \times J \times K$ tables $U, V$ with identical vertical sums, define the \textbf{vertical transfer distance at position $(i, j)$} by
+\[
+  \tau(U, V; i, j) \;:=\; \frac{1}{2} \sum_{k=1}^{K} \bigl|V(i, j, k) - U(i, j, k)\bigr|.
+\]
+Our next proposition proves that multi-step time discretization is genuinely indispensable: even when $\tau(X, Y; i, j) = 2$ at every position $(i, j)$, there need not exist \emph{any} single integer table $Z$ (even allowing arbitrarily negative entries!) within unit vertical transfer distance of both $X$ and $Y$.
+
+\begin{proposition}[Non-existence of a single common signed midpoint]\label{prop:no-midpoint}
+There exist $5 \times 5 \times 5$ tables $X, Y$ of nonnegative integers with all row sums, column sums, and vertical sums equal to $2$, and with $\tau(X, Y; i, j) = 2$ for every $(i, j) \in \{1, \dots, 5\}^2$, such that no integer table $Z$ of size $5 \times 5 \times 5$ with identical two-way sums satisfies $\tau(X, Z; i, j) \le 1$ and $\tau(Z, Y; i, j) \le 1$ for all $(i, j)$. Nevertheless, Theorem~\ref{thm:main} connects $X$ and $Y$ via $-1$-safe basic moves.
 \end{proposition}
 \begin{proof}
-Index rows, columns, and layers by $\{0, 1, 2, 3, 4\}$. Define $X$ by placing $2$ at layer $k \equiv i + j \pmod{5}$ for each $(i, j)$ and $0$ elsewhere. Define $Y \in \{0, 1\}^{5 \times 5 \times 5}$ by placing $1$ at the two layers listed in entry $(i, j)$ of the following $5 \times 5$ array (and $0$ at the remaining three layers):
+For convenience in modular arithmetic, index rows, columns, and layers by $\{0, 1, 2, 3, 4\}$. Define $X(i, j, k) := 2$ when $k \equiv i + j \pmod{5}$ and $0$ otherwise. Define $Y(i, j, k) \in \{0, 1\}$ by placing $1$ at the two layers listed in cell $(i, j)$ of the table below (and $0$ at the remaining three layers):
 \[
   \begin{array}{c|ccccc}
     i \backslash j & 0 & 1 & 2 & 3 & 4 \\\hline
@@ -401,31 +1311,31 @@ Index rows, columns, and layers by $\{0, 1, 2, 3, 4\}$. Define $X$ by placing $2
     4 & \{1,3\} & \{3,4\} & \{0,2\} & \{1,4\} & \{0,2\}
   \end{array}
 \]
-In every row and every column, each label in $\{0, 1, 2, 3, 4\}$ appears exactly twice, and $i + j \bmod 5$ never belongs to the pair at $(i, j)$. Consequently, all two-way margins of both $X$ and $Y$ equal $2$, and at every $(i, j)$ the fiber vectors $X_{ij\bullet}$ and $Y_{ij\bullet}$ have disjoint supports ($2$ at one coordinate versus $1$ at two other coordinates), giving $\tau_{ij}(X, Y) = \frac{1}{2}(2 + 1 + 1) = 2$.
+In every row and every column, each label in $\{0, 1, 2, 3, 4\}$ appears twice, and $i + j \bmod 5$ never belongs to the pair at $(i, j)$. Hence all two-way sums of $X$ and $Y$ equal $2$, and at every $(i, j)$ the $5$-tuples $(X(i, j, k))_{k=0}^{4}$ and $(Y(i, j, k))_{k=0}^{4}$ have disjoint supports, giving $\tau(X, Y; i, j) = \frac{1}{2}(2 + 1 + 1) = 2$.
 
-Suppose $Z \in \Z^{5 \times 5 \times 5}$ has all two-way margins equal to $2$ and satisfies $\tau_{ij}(X, Z) \le 1$ and $\tau_{ij}(Z, Y) \le 1$ for all $(i, j)$. Since $\|X_{ij\bullet} - Y_{ij\bullet}\|_1 = 4$, the triangle inequality $\|X_{ij\bullet} - Z_{ij\bullet}\|_1 + \|Z_{ij\bullet} - Y_{ij\bullet}\|_1 \ge 4$ must hold with equality on every coordinate $k \in \{0, \dots, 4\}$. Hence $Z_{ijk}$ lies between $X_{ijk}$ and $Y_{ijk}$ for every $(i, j, k)$. Because $\sum_{k=0}^4 Z_{ijk} = 2$ and $\|X_{ij\bullet} - Z_{ij\bullet}\|_1 = 2$, $Z_{ij\bullet}$ must retain $1$ at the unique layer $k \equiv i + j \pmod 5$ of $X$ and select $1$ at \emph{exactly one} of the two layers in $\operatorname{supp}(Y_{ij\bullet})$.
+Suppose for contradiction that an integer table $Z$ has all two-way sums equal to $2$ and satisfies $\sum_{k=0}^{4} |Z(i, j, k) - X(i, j, k)| \le 2$ and $\sum_{k=0}^{4} |Y(i, j, k) - Z(i, j, k)| \le 2$ for all $(i, j)$. Since $\sum_{k=0}^{4} |Y(i, j, k) - X(i, j, k)| = 4$, the triangle inequality forces equality at every cell $(i, j, k)$, so $Z(i, j, k)$ lies between $X(i, j, k)$ and $Y(i, j, k)$ for every $(i, j, k)$. Because $\sum_{k=0}^{4} Z(i, j, k) = 2$ and $\sum_{k=0}^{4} |Z(i, j, k) - X(i, j, k)| = 2$, at each $(i, j)$ the table $Z$ must place $1$ at $k \equiv i + j \pmod 5$ and $1$ at \emph{exactly one} of the two layers where $Y(i, j, k) = 1$ (and $0$ elsewhere).
 
-Subtracting $\frac{1}{2} X$ (which already contributes $1$ to every row-layer and column-layer sum) leaves a binary selection $S \in \{0, 1\}^{5 \times 5 \times 5}$ supported inside $\operatorname{supp}(Y)$ that must select exactly one of the two $1$-cells of $Y$ on every coordinate line (fixing $(i, j)$, fixing $(i, k)$, or fixing $(j, k)$). Thus any two $1$-cells of $Y$ lying on a common coordinate line must receive \emph{opposite} binary values under $S$. Yet the following nine $1$-cells of $Y$ form a closed odd cycle in which consecutive cells share a coordinate line:
+Define $S(i, j, k) := Z(i, j, k) - \frac{1}{2} X(i, j, k) \in \{0, 1\}$. Then $S(i, j, k)$ can equal $1$ only where $Y(i, j, k) = 1$, and every row sum, column sum, and vertical sum of $S$ equals $2 - 1 = 1$. Thus along every axis-parallel line (fixing $(i, k)$, fixing $(j, k)$, or fixing $(i, j)$), the two cells of $Y$ with value $1$ on that line must receive \emph{opposite} values in $\{0, 1\}$ under $S$. Yet the nine cells of $Y$
 \begin{align*}
-  &(0,0,1) \stackrel{\text{col}}{\sim} (4,0,1) \stackrel{\text{row}}{\sim} (4,3,1) \stackrel{\text{col}}{\sim} (2,3,1) \stackrel{\text{cell}}{\sim} (2,3,3) \\
-  &\qquad \stackrel{\text{col}}{\sim} (1,3,3) \stackrel{\text{cell}}{\sim} (1,3,2) \stackrel{\text{row}}{\sim} (1,0,2) \stackrel{\text{col}}{\sim} (0,0,2) \stackrel{\text{cell}}{\sim} (0,0,1).
+  &(0,0,1) \stackrel{\text{col}}{\sim} (4,0,1) \stackrel{\text{row}}{\sim} (4,3,1) \stackrel{\text{col}}{\sim} (2,3,1) \stackrel{\text{vert}}{\sim} (2,3,3) \\
+  &\qquad \stackrel{\text{col}}{\sim} (1,3,3) \stackrel{\text{vert}}{\sim} (1,3,2) \stackrel{\text{row}}{\sim} (1,0,2) \stackrel{\text{col}}{\sim} (0,0,2) \stackrel{\text{vert}}{\sim} (0,0,1)
 \end{align*}
-Traversing this $9$-cycle flips the binary selection nine times before returning to $(0, 0, 1)$, a contradiction. By Theorem~\ref{thm:main}, $X$ and $Y$ are nonetheless connected by $-1$-safe basic moves (our constructive generator produces a $30$-move path, and an explicit $19$-move path also exists).
+form a closed cycle of \emph{odd} length~$9$ in which consecutive cells share an axis-parallel line, forcing $S(0, 0, 1)$ to flip sign nine times before returning to itself---a contradiction. By contrast, our multi-step constructive algorithm connects $X$ and $Y$ in $30$ basic moves with all intermediate cells $\ge -1$.
 \end{proof}
 
-\begin{remark}[Structural zeros and independent $4 \times 4 \times 4$ check]\label{rem:structural-zeros}
-Proposition~\ref{prop:chord-split} uses the absence of structural zeros when introducing the chord $e = (i_3, j_1)$, which need not belong to the support of $X$ or $Y$. If certain cells are constrained to remain $0$ at all intermediate steps, chord moves touching forbidden cells become unavailable and $-1$-relaxed basic moves may fail even to generate the integer kernel on allowed cells. Separately, for $4 \times 4 \times 4$ tables without structural zeros, one can also verify Corollary~\ref{cor:conjecture14} directly on all $15$ symmetry classes ($148{,}968$ moves) of the complete Markov basis computed by Hemmecke and Malkin~\cite{HemmeckeMalkin2009}, because every basis move has at least one layer without $+2$ and a distinct layer without $-2$.
+\begin{remark}[Structural zeros and independent $4 \times 4 \times 4$ Markov-basis check]\label{rem:structural-zeros}
+In Lemma~\ref{lem:single-cycle-split}, the off-cycle detour position $(r_1, c_2)$ temporarily drops by $1$ even if $X$ and $Y$ both vanish there. If additional \emph{structural zero} constraints forbid certain cells from ever leaving $0$ at intermediate steps, those cells cannot serve as detour cells and $2 \times 2 \times 2$ basic moves need not even generate the integer kernel on the remaining cells. When no structural zeros are imposed, Theorem~\ref{thm:main} holds for all $I, J, K$; for $4 \times 4 \times 4$ tables, we also independently verified Corollary~\ref{cor:conjecture14} across all $15$ symmetry classes ($148{,}968$ moves) of the complete Markov basis of Hemmecke and Malkin~\cite{HemmeckeMalkin2009}.
 \end{remark}
 
+% =============================================================================
 \section{Formal Verification in Lean 4}\label{sec:lean}
+% =============================================================================
 
-To eliminate any possibility of subtle indexing, sign, or boundary-case errors in the constructive algorithm, we formalized the entire proof of Theorem~\ref{thm:main} and Corollary~\ref{cor:conjecture14} in the Lean~4 theorem prover (version \texttt{4.19.0}), relying exclusively on Lean's standard library (\texttt{Std}) without external packages.
+To eliminate any possibility of subtle indexing, sign, or boundary-case errors, we formalized the entire proof of Theorem~\ref{thm:main}, Corollary~\ref{cor:conjecture14}, and an executable path generator in the \textbf{Lean~4} theorem prover (version \texttt{4.19.0}), using only Lean's standard library (\texttt{Std}) with zero external dependencies.
 
 \subsection{Specification Layer}
 
-A three-way table is represented as a total function \texttt{Table I J K := Fin I -> Fin J -> Fin K -> Int} over unbounded integers $\Z$. An ordered pair of distinct indices along an axis of length $n$ is a structure \texttt{Pair n} carrying \texttt{pos neg : Fin n} and a proof \texttt{distinct : pos != neg}, and a move \texttt{Move I J K} bundles three such pairs (\texttt{row}, \texttt{col}, \texttt{layer}). Its action \texttt{Move.apply} adds the product of three $\Z$-valued pulses to each cell, matching Definition~\ref{def:basic-move}.
-
-Safety and path validity are specified independently of the generator via an executable partial replay function:
+In \texttt{lean/MinusOne.lean} and \texttt{lean/PrefixModel.lean} (fewer than $40$ lines of definitions in total), a three-way table is represented as \texttt{Table I J K := Fin I -> Fin J -> Fin K -> Int} over exact unbounded integers $\Z$. An ordered pair of distinct indices on an axis of length $n$ is \texttt{Pair n} (\texttt{pos neg : Fin n} with \texttt{distinct : pos != neg}), and \texttt{Move I J K} bundles three pairs (\texttt{row}, \texttt{col}, \texttt{layer}) whose action \texttt{Move.apply} matches Definition~\ref{def:basic-move}. Path validity is specified independently of the generator by an executable replay function:
 \begin{verbatim}
 def Safe (x : Table I J K) := forall i j k, -1 <= x i j k
 
@@ -433,9 +1343,7 @@ def replay (x : Table I J K) : List (Move I J K) -> Option (Table I J K)
   | []      => if Safe x then some x else none
   | m :: ms => if Safe x then replay (m.apply x) ms else none
 \end{verbatim}
-Accordingly, \texttt{replay x ms = some y} holds if and only if every state along the trajectory---the start table \texttt{x}, every intermediate table, and the final table---satisfies \texttt{Safe}, and the final table equals \texttt{y}. Margin conservation (\texttt{MinusOne.margins}) proves that every \texttt{Move.apply} preserves \texttt{axisSum} along all three axes.
-
-With \texttt{Nonnegative x} ($\forall i, j, k,\ 0 \le x_{ijk}$) and \texttt{SameMargins x y} (equality of all three \texttt{axisSum} families), the top-level theorems in \texttt{Connectivity.lean} take the exact form:
+Thus \texttt{replay x ms = some y} holds if and only if \texttt{x}, every intermediate table after each individual move, and the final table all satisfy \texttt{Safe} ($\ge -1$ everywhere) and the final table equals \texttt{y}. Margin conservation (\texttt{MinusOne.margins}) proves that every \texttt{Move.apply} preserves \texttt{axisSum} along all three axes. The top-level theorems in \texttt{lean/Connectivity.lean} are:
 \begin{verbatim}
 theorem generate_replay {x y : Table I J K}
     (hx : Nonnegative x) (hy : Nonnegative y) (hm : SameMargins x y) :
@@ -446,20 +1354,24 @@ theorem conjecture14 (_hi : 3 < I) (_hj : 3 < J) (_hk : 3 < K)
     (hm : SameMargins x y) : Exists fun ms => replay x ms = some y
 \end{verbatim}
 
-\subsection{Module Architecture and Axiom Audit}
+\subsection{Exact Integer Time Grid and Module Architecture}
 
-The formalization comprises $11$ Lean modules totaling roughly $2{,}850$ lines of code:
-{\sloppy
+To avoid rational-number types entirely inside Lean's core proof, \texttt{TimeGrid.lean} represents threshold times $t = s / d$ ($0 \le s \le d$) over a single common denominator
+\[
+  d \;:=\; \lcm\bigl(\{|P_\ell(i, j)| : P_\ell(i, j) \neq 0\} \cup \{1\}\bigr) \;\ge\; 1,
+\]
+expressing unit-rounding at $t = s / d$ via the pure integer inequality $-d < d\,q - s\,p < d$ (which forces $q = (s/d)p$ when $(s/d)p \in \Z$ and $q \in \{\floor{(s/d)p}, \ceil{(s/d)p}\}$ otherwise). Because $m := |p|$ divides both $d$ and $p$ whenever $p \neq 0$, $-d < d\,q - s\,p < d$ strengthens by divisibility to $-d + m \le d\,q - s\,p \le d - m$, which immediately implies $-2d < 2d\,q - (2s + 1)p < 2d$ (midpoint inclusion at $\frac{2s+1}{2d}$).
+
+The $11$ Lean modules ($\approx 2{,}850$ lines in total) mirror our top-down proof directly:
 \begin{itemize}[nosep]
-  \item \texttt{MinusOne.lean} and \texttt{PrefixModel.lean}: core specification of tables, moves, \texttt{Safe}, \texttt{replay}, margin conservation, cumulative differences, and table restoration;
-  \item \texttt{MatrixRounding.lean} and \texttt{TimeGrid.lean}: constructive balanced rounding (\texttt{roundMatrix}, Proposition~\ref{prop:matrix-rounding}) and the LCM midpoint divisibility lemma (Lemma~\ref{lem:midpoint});
-  \item \texttt{PrefixSafety.lean} and \texttt{GridStates.lean}: contiguous-interval safety via telescoping bounds (Theorem~\ref{thm:interval-safe}) and endpoint/midpoint grid states;
-  \item \texttt{SignedCycles.lean}, \texttt{Hexagon.lean}, and \texttt{Cycle.lean}: sign-consistent cycle extraction (Lemma~\ref{lem:cycle-decomp}) and recursive chord splitting (Proposition~\ref{prop:chord-split});
-  \item \texttt{BoundaryPath.lean} and \texttt{Connectivity.lean}: single-boundary transitions, \texttt{Vector} caching of rounded grid states for fast evaluation, and the global sweep establishing \texttt{generate\_replay} and \texttt{conjecture14}.
+  \item \texttt{MinusOne.lean} and \texttt{PrefixModel.lean}: core definitions (\texttt{Table}, \texttt{Move}, \texttt{Safe}, \texttt{replay}, margin equality \texttt{SameMargins}, cumulative differences, and table restoration).
+  \item \texttt{MatrixRounding.lean}: constructive zero-line-sum rounding (Theorem~\ref{thm:planar1}).
+  \item \texttt{PrefixSafety.lean}, \texttt{TimeGrid.lean}, and \texttt{GridStates.lean}: telescoping interval safety (Lemma~\ref{lem:waypoint-props}(3)), midpoint inclusion (Lemma~\ref{lem:midpoint-common}), and endpoint recovery.
+  \item \texttt{SignedCycles.lean}, \texttt{Hexagon.lean}, and \texttt{Cycle.lean}: alternating cycle extraction and recursive detour splitting (Theorem~\ref{thm:planar2}).
+  \item \texttt{BoundaryPath.lean} and \texttt{Connectivity.lean}: single-cut hybrid transitions (Lemma~\ref{lem:hybrid}), \texttt{Vector} grid caching, and the main theorems \texttt{generate\_replay} and \texttt{conjecture14}.
 \end{itemize}
-\par}
 
-Querying \texttt{\#print axioms} on \texttt{generate\_replay} and \texttt{conjecture14} in a clean build from source confirms that both theorems depend solely on Lean's three standard foundational axioms (\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}), with zero occurrences of \texttt{sorryAx}, \texttt{native\_decide}, or user-declared axioms. As an external sanity check, evaluating \texttt{Connectivity.generate} inside Lean on finite benchmarks---including the $5 \times 5 \times 5$ instance of Proposition~\ref{prop:no-midpoint}---and piping the resulting move lists into a standalone Python verifier reproduces a valid $30$-move trajectory with minimum intermediate cell count $-1$.
+Checking \texttt{\#print axioms} on \texttt{generate\_replay} and \texttt{conjecture14} in a clean build from source confirms that both rely solely on Lean's three foundational axioms (\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}), with zero uses of \texttt{sorryAx}, \texttt{native\_decide}, or user-declared axioms. Executing \texttt{Connectivity.generate} inside Lean on the $5 \times 5 \times 5$ benchmark of Proposition~\ref{prop:no-midpoint} and passing the resulting $30$-move sequence to an independent Python checker confirms every step cell-by-cell.
 
 \bibliographystyle{plain}
 \bibliography{references}

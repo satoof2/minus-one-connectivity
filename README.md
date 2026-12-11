@@ -37,6 +37,8 @@ Every basic move leaves all two-way margins unchanged. If every intermediate tab
 - **Sharpness of $`-1`$:** Already for $`3 \times 3 \times 2`$ (equivalently $`2 \times 3 \times 3`$), there exist distinct nonnegative tables with identical two-way margins from which *every* basic move creates a $`-1`$ cell (see Section 1.3 and Section 6.1 of [`paper/main.pdf`](paper/main.pdf)).
 - **Necessity of multi-step waypoints:** There exist $`5 \times 5 \times 5`$ tables ([`audit/example.json`](audit/example.json), Proposition 6.2 of [`paper/main.pdf`](paper/main.pdf)) admitting **no single common integer intermediate table** $`Z`$ (even allowing arbitrarily negative entries) within vertical transfer distance $`1`$ of both endpoints.
 
+For strictly positive two-way margins, a $96\times96\times144$ counterexample requires total deficit at least two on every basic-move path between its endpoints. [Comparison with Latin squares and Cameron’s Steiner triple system problem (Japanese)](notes/V014-index.md)
+
 ### Proof Sketch
 
 For $`0 \le t \le 1`$, the straight-line fractional mixture $`W_t(i, j, k) = (1 - t) X(i, j, k) + t Y(i, j, k)`$ satisfies $`W_t(i, j, k) \ge 0`$ everywhere and shares all two-way margins of $`X`$, but has fractional entries. Rounding each cell $`W_t(i, j, k)`$ independently fails for two reasons: it breaks the two-way margins, and rounding errors on adjacent layers $`k`$ and $`k + 1`$ can add up (e.g. $`-0.9 + (-0.9) = -1.8`$) and drop $`Z(i, j, k) + Z(i, j, k + 1)`$ to $`-2`$. Our construction overcomes this in three steps:
@@ -154,6 +156,8 @@ $$\sum_{j=1}^{J} X(i, j, k) = \sum_{j=1}^{J} Y(i, j, k) \text{（行の合計）
 - $`-1`$ 緩和での基本移動連結性は、これまで $`2 \times J \times K`$（Bunea & Besag 2000; Rapallo & Yoshida 2010; Yoshida & Barnhill 2024, Theorem 13）、$`3 \times 3 \times K`$（Lee 2018）、$`3 \times 4 \times K`$（Yoshida & Barnhill 2024, Proposition 11）で証明されており、全軸4以上の一般ケースが予想14として未解決でした。
 - **下限 $`-1`$ の最適性：** $`3 \times 3 \times 2`$（軸を入れかえれば $`2 \times 3 \times 3`$）の時点で、どの基本移動を1回行っても必ず $`-1`$ が生じる非負表の対が存在します。
 - **多段階中継点の必要性：** [`audit/example.json`](audit/example.json)（[`paper/main.pdf`](paper/main.pdf) Proposition 6.2）の $`5 \times 5 \times 5`$ 例では、両端からの位置ごとの移動距離を $`1`$ 以下に抑える**単一の共通中継表 $`Z`$ は（たとえどんな負の整数を許しても）存在せず**、時刻を複数に区切って中継点を並べる仕組みが本質的に必要です。
+
+3方向の2次周辺和がすべて正でも、$96\times96\times144$ の反例では、両端を結ぶどの基本移動経路にも総赤字が2以上になる中間表があります。[ラテン方格・Cameron の結果・Steiner 三つ組系との比較表](notes/V014-index.md)
 
 ### 証明のスケッチ
 

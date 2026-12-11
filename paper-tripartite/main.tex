@@ -1,0 +1,263 @@
+% Build with Tectonic (XeTeX). Use Hiragino or an installed Noto Serif CJK JP.
+\documentclass[a4paper,11pt]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{fontspec,xeCJK}
+\IfFontExistsTF{Hiragino Mincho ProN}{
+  \setCJKmainfont{Hiragino Mincho ProN}[BoldFont={Hiragino Kaku Gothic ProN W6}]
+}{
+  \setCJKmainfont{Noto Serif CJK JP}
+}
+\usepackage{amsmath,amssymb,amsthm,booktabs,tikz}
+\usepackage[colorlinks=true,allcolors=blue!45!black]{hyperref}
+\hypersetup{pdftitle={正の辺多重度をもつ完全3部グラフの三角形分解：単一欠陥連結性への反例},pdflang={ja}}
+\renewcommand{\refname}{参考文献}
+\renewcommand{\figurename}{図}
+\renewcommand{\tablename}{表}
+\linespread{1.13}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0.28em}
+\raggedbottom
+\newcommand{\dd}{\delta}
+\newcommand{\Om}{\Omega}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\abs}[1]{\lvert#1\rvert}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries 正の辺多重度をもつ完全3部グラフの三角形分解}\\[0.4em]
+{\Large 単一欠陥連結性への反例}\\[0.7em]
+2026年12月
+\end{center}
+
+\noindent\textbf{要旨}\quad
+完全3部グラフの各辺を指定回数だけ覆う三角形分解を考える。
+すべての辺多重度が正であっても、負の三角形を同時に一つまで許す基本移動では
+二つの分解を結べないことがある。具体的には $K_{96,96,144}$ 上に、
+同じ辺多重度をもつ二つの分解を構成する。トーラスの三角形分割の二種類の面を
+入れ替える途中で、反転した面の境界には少なくとも12本の辺が現れる。
+一方、その境界長は総赤字の10倍以下である。ここから、どの経路も総赤字2以上を経る。
+本稿の証明は生成AIが作成した。上記の有限反例を Lean 4 で形式検証した。
+
+\section{問題と主定理}
+$K_{I,J,K}$ の三つの頂点部から一つずつ頂点を選ぶと三角形 $(i,j,k)$ が定まる。
+その使用回数を $X_{ijk}$ と書く。非負整数表 $X$ が辺多重度 $\mu$ をもつとは、
+\[
+  \sum_k X_{ijk}=\mu_{ij},\qquad
+  \sum_j X_{ijk}=\mu_{ik},\qquad
+  \sum_i X_{ijk}=\mu_{jk}
+\]
+がすべての辺で成立することをいう。添字がどの部に属するかによって三種類の辺を区別する。
+\textbf{基本移動}は、各部から異なる二頂点を選び、その直積の8セルに交互に
+$+1,-1$ を加える操作である。すなわち二頂点をそれぞれ $0,1$ と番号付けし、
+局所座標 $(a,b,c)$ のセルを $\varepsilon(-1)^{a+b+c}$ だけ変える
+（$\varepsilon=\pm1$）。この移動は全辺の多重度を保存する。符号付き整数表 $Z$ の
+\textbf{総赤字}を $\dd(Z)=\sum_{ijk}\max(0,-Z_{ijk})$ と定める。
+$\dd(Z)\le1$ は、非負の表と、ちょうど一つのセルが $-1$ で他が非負の表を許す。
+
+\medskip\noindent\textbf{定理 1.}\enspace
+$K_{96,96,144}$ に正の整数辺多重度 $\mu$ と、それをもつ二つの非負な三角形分解 $X,Y$ が存在する。
+$\mu$ は非一様であり、多重度144の辺と96の辺がある。
+$X$ から $Y$ に至るすべての基本移動列は、$\dd(Z)\ge2$ となる中間表 $Z$ を通る。
+
+\medskip
+したがって、辺多重度の正値性だけでは単一欠陥による連結性を保証できない。
+固定した $I,J,K$ と $\mu$ における連結性とは、同じ $\mu$ をもつ任意の二つの非負端点が
+$\dd\le1$ の経路で結ばれることをいう。本定理はこの全称命題を一対の端点で反証する。
+
+この問いの出発点はラテン方格である。すべての辺をちょうど1回覆う場合、
+Jacobson--Matthews の定理は単一欠陥での連結性を保証する \cite{jm}。
+Cameron は各辺を共通の $\lambda$ 回覆う場合にも証明を拡張した \cite{design}。
+以下では、辺を1本も欠かさずにその被覆回数だけを非一様に指定すると何が起きるかを調べる。
+
+\newpage
+\section{端点の構成}
+$(\Z/12\Z)^2$ 上で、各単位正方形を南西から北東への対角線で分割する。
+添字は以下すべて12を法として読む。二つの面を
+\begin{align*}
+ U_{xy}&=\{(x,y),(x+1,y),(x+1,y+1)\},\\
+ L_{xy}&=\{(x,y),(x,y+1),(x+1,y+1)\}
+\end{align*}
+とする。$x+y\bmod 3$ により頂点を $A,B,C$ に色分けすると、各色は48頂点をもち、
+各面は3色をすべて含む。各辺には $U$ 面と $L$ 面が一つずつ接する。
+また、互いに隣接する三頂点は必ず面をなす。実際、各辺の変位は
+$\pm(1,0),\pm(0,1),\pm(1,1)$ のいずれかであり、長さ3の閉路は各座標の変位の
+絶対値が3以下なので平面に持ち上げても閉じる。この六方向で三歩が閉じるには、
+対角線と、その二成分を打ち消す水平辺・垂直辺を一本ずつ使う。
+
+\begin{center}
+\begin{tikzpicture}[scale=0.95]
+\foreach \x in {0,1,2}{\foreach \y in {0,1}{
+  \fill[blue!12] (\x,\y)--++(1,0)--++(0,1)--cycle;
+  \draw[black!70] (\x,\y) rectangle ++(1,1);
+  \draw[black!70] (\x,\y)--++(1,1);
+}}
+\node at (1.7,0.28) {$U$}; \node at (1.3,0.71) {$L$};
+\foreach \x in {0,1,2,3}{\foreach \y in {0,1,2}{\fill (\x,\y) circle (1.4pt);}}
+\end{tikzpicture}\\[-0.2em]
+{\small 図1\quad トーラスの局所図。着色した面を始点で、白い面を終点で使う。}
+\end{center}
+
+$D=A\sqcup B$ とおき、行と列の頂点部にはそれぞれ $D$ のコピーを使う。
+第3部には48個の元の層 $k\in C$ と96個の補助層 $s_d$（$d\in D$）を置く。
+次の規則で $X,Y$ を定める。列挙したセルに1を置き、残りは0とする。
+\begin{enumerate}
+\item 両端とも、すべての層で対角セル $(u,u)$ を使う。
+\item 元の層 $k$ では、面の頂点を色順に $(a,b,k)$ と書く。$X$ は $U$ 面、
+      $Y$ は $L$ 面に対応するセルを使う。
+\item 補助層 $s_d$ では、両端とも行 $d$ の全非対角セル $(d,v)$ を使う。
+\end{enumerate}
+元の各辺には両種類の面が一つずつ接するので、規則2は三方向とも両端に同じ周辺和を与える。
+行と層、列と層の各辺は対角セルで覆われる。行 $u$ と列 $v$ の辺は補助層 $s_u$ で覆われる。
+従って全辺多重度は正である。行 $u$ と列 $u$ の辺は全144層で1回ずつ、
+行 $u$ と補助層 $s_u$ の辺は全96列で1回ずつ覆われ、多重度が異なる。
+
+\newpage
+\section{赤字が小さいときの面和の制約}
+元のトーラスの隣接関係を $\sim$ と書く。対角で $f(u,u)=0$、
+$a\in A,b\in B,a\sim b$ に対し $f(a,b)=1$ とし、他の順序付き非対角対で $f=2$ とする。
+元の層 $k$ では $p_k(a)=\mathbf1_{a\sim k}$、$p_k(b)=1-\mathbf1_{b\sim k}$、
+補助層では $p_{s_d}(v)=-f(d,v)$ とおく。各セルに重み
+\[
+             w(u,v,t)=f(u,v)-p_t(u)+p_t(v)
+\]
+を与える。重みは0から4までの整数で、重み0のセルは二つの端点の台の和集合と一致する。
+実際、元の層で非対角セルの重みが0になるのは $f=1$ かつ $p_k(u)-p_k(v)=1$ のときで、
+三頂点が互いに隣接して面をなす。補助層では $w=f(u,v)+f(d,u)-f(d,v)$ である。
+$u=v$ または $u=d$ なら0、$v=d\ne u$ なら正である。三者が異なるとき、
+連続する二つの有向辺 $d\to u\to v$ はともに費用1にはなれない。
+費用1の向きは $A$ から $B$ への一方向だからである。従って初めの二項の和は3以上となる。
+
+$w$ は二つの添字だけに依存する三つの項の和なので、$\sum_q w(q)Z_q$ は周辺和だけで決まる。
+端点では0であり、経路上でも0である。$Z_q^\pm=\max(0,\pm Z_q)$ と書くと
+$\sum_{w>0} Z_q^+\le\sum_q w(q)Z_q^+=\sum_q w(q)Z_q^-\le4\dd(Z)$。
+負の質量を加えて
+\begin{equation}
+               \sum_{q:w(q)>0}\abs{Z_q}\le 5\dd(Z).
+               \label{eq:mass}
+\end{equation}
+
+$R_t(u),C_t(v),M(u,v)$ をそれぞれ層 $t$ の行和、列和、位置 $(u,v)$ の全層和とする。
+元のトーラスの各辺 $e$ に次の線形量を割り当てる。
+\[
+\begin{array}{ll}
+ e=\{a,k\}: & \ell_e=R_k(a)-C_k(a),\\
+ e=\{b,k\}: & \ell_e=C_k(b)-R_k(b),\\
+ e=\{a,b\}: & \ell_e=M(a,b)-C_{s_a}(b)+R_{s_a}(b).
+\end{array}
+\]
+重み0のセル上で、$\ell_e$ は $e$ に接する二つの面セルに係数1を与え、他に係数を与えない。
+対角の行・列項は相殺し、補助行のセル $(a,b,s_a)$ は第3式の最初の二項で相殺する。
+従って同じ周辺和をもつ任意の $Z$ で $\ell_e(Z)=\ell_e(X)=1$ となる。
+
+一つの正重みセルの係数を全辺について足すと、絶対値の和は高々2である。
+元の層のセル $(u,v,k)$ は行・列からそれぞれ高々1項を受ける。さらに $M(a,b)$ にも
+現れるなら $(u,v)=(a,b)$ かつ $a\sim b$ であり、行・列の両方に現れるには $a\sim k\sim b$
+が必要となる。このときは面セルで重み0である。補助層でも行・列の補正から各高々1項で、
+$M(a,b)$ に現れるセルは行が $A$ に属するため $B$ の行補正に現れない。
+各辺で二面の寄与を除き、三角不等式と \eqref{eq:mass} を使うと
+\begin{equation}
+       \sum_{e}\left|\sum_{F\supset e} Z_F-1\right|\le 10\dd(Z).
+       \label{eq:edge}
+\end{equation}
+
+\newpage
+\section{反転した面の境界}
+$\Om(Z)$ を、$Z_F\le0$ の $U$ 面と $Z_F\ge1$ の $L$ 面の集合とする。
+元のトーラスの辺のうち、接する二面のちょうど一方が $\Om$ に入るものを $\partial\Om$ と書く。
+$U$ 面だけが入るとき二面の値はともに0以下、$L$ 面だけが入るときはともに1以上である。
+いずれも面和は1から少なくとも1ずれるので、\eqref{eq:edge} から
+\begin{equation}
+                         \abs{\partial\Om(Z)}\le10\dd(Z).
+                         \label{eq:upper}
+\end{equation}
+
+始点では $\Om$ は空、終点では全288面が入る。一手で変化するのは高々8セルなので、
+初めて $\abs{\Om}$ が144以上になる時点では $144\le\abs{\Om}\le151$ である。
+この時点の境界を次の二族の閉路で数える。面を頂点、辺を共有する二面を隣接頂点とする双対グラフで、
+\[
+ U_{xy}\to L_{x+1,y}\to U_{x+1,y},\qquad
+ U_{xy}\to L_{x,y-1}\to U_{x,y-1}
+\]
+という二歩をそれぞれ反復する。前者は $y$ を固定した水平閉路、後者は $x$ を固定した垂直閉路である。
+各族は全288面を互いに素な12本の長さ24の閉路に分ける。
+
+内外の面をともに含む水平閉路が6本以上あれば、一周の間に内から外、外から内へと
+少なくとも2回境界を横切るので、境界辺は12本以上ある。そうした閉路が5本以下なら、
+それらに含まれる面は合計120面以下である。内側には少なくとも144面、外側にも少なくとも
+$288-151=137$ 面あるので、全体が内側の水平閉路と全体が外側の水平閉路がどちらも存在する。
+各垂直閉路はこの二本と交わるから、12本の垂直閉路で少なくとも24本の境界辺がある。
+いずれの場合も同じ時点で
+\[
+                         12\le\abs{\partial\Om(Z)}\le10\dd(Z).
+\]
+$\dd(Z)$ は整数なので2以上である。第2節で示した辺多重度の正値性と非一様性を合わせると、
+定理1が従う。\hfill$\square$
+
+\subsection*{三つの部の大きさを等しくした場合}
+部の大きさが異なることは、この障害に本質的ではない。まず正整数 $h$ に対して
+$hX,hY$ を端点に取ると、重み和は依然0で、$\ell_e$ の基準値が $1$ から $h$ になる。
+反転条件を $U$ 面で $Z_F\le0$、$L$ 面で $Z_F\ge h$ とすれば、境界の面和は
+$h-1$ 以下または $h+1$ 以上になる。従って同じ証明が総赤字2以上を与える。
+
+次に $X,Y$ の各セルを同じ値の $3\times3\times2$ ブロックで置き換えると
+$288\times288\times288$ の端点を得る。各辺多重度は元の正整数の2倍または3倍となる。
+行列辺には対角の多重度288と、元の面に現れない非対角対（例えば異なる $A$ 頂点の対）の多重度2がある。
+各ブロックを合算すると端点は $18X,18Y$ に写る。細分後の基本移動は合算で基本移動かゼロになり、
+$\max(0,-\sum z)\le\sum\max(0,-z)$ より総赤字は増えない。従って等部の
+$K_{288,288,288}$ でも、この端点対は単一欠陥では結べない。
+
+\newpage
+\section{既存研究との関係}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+グラフと辺多重度 & 単一欠陥による連結性\\
+\midrule
+$K_{n,n,n}$、全辺で1 & 連結（Jacobson--Matthews \cite{jm}）\\
+$K_{n,n,n}$、全辺で共通の正整数 $\lambda$ & 連結（Cameron \cite{design}）\\
+$K_{I,J,K}$、各辺で正、非一様 & 一般には不連結（定理1）\\
+$K_v$、全辺で1 & 一般の許容位数では未解決（BCC18.9 \cite{bcc}）\\
+\bottomrule
+\end{tabular}
+\end{center}
+第1行では、行と列を選ぶと唯一の記号が定まり、三角形分解はラテン方格に対応する。
+Jacobson と Matthews は一つの負セルを許す連鎖の連結性を証明した。
+Cameron は一般化デザインの型 $\mathbf{k}=(1,1,1)$ について、この議論を共通多重度
+$\lambda$ に拡張する証明概略を与えた \cite[第5節]{design}。第4節の等部の例は、
+同じ $K_{n,n,n}$ でも、全辺で共通の多重度を辺ごとに変えると結論が失われ得ることを示す。
+
+BCC18.9 は一つのラベル付き点集合の順序をもたない三つ組を扱う。完全グラフの各辺を
+ちょうど1回覆う三角形分解が Steiner 三つ組系であり、問題はそれらを一つの負ブロックを許す
+移動で結べるかを問う。定理1の端点は三つの部と非一様な多重度を必要とし、BCC18.9 は未解決のままである。
+
+分割表の文脈では、Kahle・Rauh・Sullivant \cite{krs} が、正の周辺和をもつ非負表を
+条件付き独立性に由来する二次移動で結べるかを調べている。本稿の移動は正負各4セルの基本移動で、
+符号付き経路の総赤字を制約する。また、本例では正の辺多重度をもっていても、
+同じ周辺和の非負実現は重み $w>0$ の全セルで0に固定される。
+全セルが正の実数表で実現できる周辺和に限ったときの連結性は、本例からは決まらない。
+
+\subsection*{証明の生成と形式検証}
+本稿の数学的証明は生成AIが作成した。次の二定理を Lean 4.19.0 で検証した。
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\code{positive_nonuniform_counterexample} & 定理1の有限反例\\
+\code{not_always_singleDefectConnected} & 全称命題の否定
+\end{tabular}
+\end{center}
+これらは同じ辺多重度をもつ非負端点と、経路の全時点での総赤字上限を量化する。
+形式検証の対象は $96\times96\times144$ の主定理である。
+$288^3$ への帰結には第4節の紙上の証明を与えた。同梱文書に再現手順を示す。
+
+\begin{thebibliography}{4}\small
+\bibitem{jm} M. T. Jacobson and P. Matthews,
+\href{https://onlinelibrary.wiley.com/doi/abs/10.1002/\%28SICI\%291520-6610\%281996\%294\%3A6\%3C405\%3A\%3AAID-JCD3\%3E3.0.CO\%3B2-J}{Generating uniformly distributed random Latin squares}.
+\textit{J. Combin. Des.} \textbf{4} (1996), 405--437.
+\bibitem{design} P. J. Cameron, \href{https://doi.org/10.1016/j.disc.2008.07.005}{A generalisation of $t$-designs}.
+\textit{Discrete Math.} \textbf{309} (2009), 4835--4842.
+\bibitem{bcc} P. J. Cameron, \href{https://webspace.maths.qmul.ac.uk/p.j.cameron/pjcatbcc.html}{A Markov chain for Steiner triple systems}.
+Problem BCC18.9, 18th British Combinatorial Conference (2001).
+\bibitem{krs} T. Kahle, J. Rauh and S. Sullivant,
+\href{https://doi.org/10.1216/JCA-2014-6-2-173}{Positive margins and primary decomposition}.
+\textit{J. Commut. Algebra} \textbf{6} (2014), 173--208.
+\end{thebibliography}
+\end{document}

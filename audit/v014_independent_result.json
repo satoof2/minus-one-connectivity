@@ -1,0 +1,61 @@
+{
+  "original_layers": [
+    0,
+    47
+  ],
+  "auxiliary_layers": [
+    48,
+    143
+  ],
+  "colors": [
+    48,
+    48,
+    48
+  ],
+  "face_counts": [
+    144,
+    144
+  ],
+  "edges": 432,
+  "cells": 1327104,
+  "endpoint_totals": [
+    23088,
+    23088
+  ],
+  "margin_minima_IJ_IK_JK": [
+    1,
+    1,
+    1
+  ],
+  "weights": [
+    23232,
+    137088,
+    1040448,
+    117504,
+    8832
+  ],
+  "residual_loads": [
+    1227456,
+    97632,
+    2016
+  ],
+  "mutation": {
+    "edge": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "cell": [
+      0,
+      48,
+      48
+    ],
+    "expected": 0,
+    "observed": 2
+  }
+}
